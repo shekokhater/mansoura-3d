@@ -671,7 +671,7 @@ function paintPrompt(){
   if(!nearest||S.busy||dialogueOpen){ elAct.classList.add('hidden'); return; }
   let label='تكلّم',sub='';
   if(nearest.type==='tuk'){ label=inTuk?'انزل':'اركب'; sub='توك توك'; }
-  if(nearest.type==='exit'){ label='اخرج'; }
+  else if(nearest.type==='exit'){ label='اخرج'; }
   else if(nearest.type==='place'){
     const p=nearest.p;
     if(p.id==='home'){ label='ادخل تنام'; }
@@ -679,7 +679,7 @@ function paintPrompt(){
     else if(p.job){ label='اشتغل'; sub=p.job.title; }
     else if(p.shop){ label='اطلب'; }
     else label='بص';
-  } else { label='تكلّم'; sub=nearest.n.name; }
+  } else { label='تكلّم'; sub=(nearest.n&&nearest.n.name)||''; }
   elAct.textContent=label;
   if(sub){ const s=document.createElement('small'); s.textContent=sub; elAct.appendChild(s); }
   elAct.classList.remove('hidden');
