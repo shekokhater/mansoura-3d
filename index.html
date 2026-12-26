@@ -582,7 +582,7 @@ function setup(){
   scene3D=street;
   elAct=document.getElementById('actBtn'); elHint=document.getElementById('hint'); dbgEl=document.getElementById('dbg');
   setInterval(function(){ if(!dbgEl||dbgEl.style.color==='rgb(255, 107, 107)')return; dbgEl.style.color='#7fa6d8';
-    dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' stk:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' spd:'+tukSpeed.toFixed(1)+' pos:'+tuk.position.x.toFixed(1)+','+tuk.position.z.toFixed(1)+' ev:'+lastEv; },500);
+    dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' stk:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' spd:'+tukSpeed.toFixed(1)+' pos:'+tuk.position.x.toFixed(1)+','+tuk.position.z.toFixed(1)+' f:'+frames+' ev:'+lastEv; },500);
   resize();
   addEventListener('resize',resize);
   wireControls();
@@ -663,7 +663,13 @@ function tapWorld(cx,cy){
 }
 
 /* ---------- الحلقة ---------- */
+let frames=0;
 function loop(ts){
+  frames++;
+  try{ loopBody(ts); }catch(err){ dbgErr(err); }
+  requestAnimationFrame(loop);
+}
+function loopBody(ts){
   const dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; T+=dt;
   if(S.started&&!S.busy){
     let ix=0,iy=0;
@@ -721,7 +727,6 @@ function loop(ts){
   camera.position.y+=((hgt)-camera.position.y)*Math.min(1,dt*7);
   camera.lookAt(px,1.4,pz);
   renderer.render(scene3D,camera);
-  requestAnimationFrame(loop);
 }
 
 function findNearest(){
