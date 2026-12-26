@@ -581,6 +581,8 @@ function setup(){
   const tl=new THREE.PointLight(0xffd08a,7,9); tl.position.set(0,1.1,1.6); tuk.add(tl);
   scene3D=street;
   elAct=document.getElementById('actBtn'); elHint=document.getElementById('hint'); dbgEl=document.getElementById('dbg');
+  setInterval(function(){ if(!dbgEl||dbgEl.style.color==='rgb(255, 107, 107)')return; dbgEl.style.color='#7fa6d8';
+    dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' stk:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' spd:'+tukSpeed.toFixed(1)+' pos:'+tuk.position.x.toFixed(1)+','+tuk.position.z.toFixed(1)+' ev:'+lastEv; },500);
   resize();
   addEventListener('resize',resize);
   wireControls();
@@ -709,7 +711,6 @@ function loop(ts){
     S.minutes+=dt*0.9; if(S.minutes>=1440){ S.minutes=1440; sleep(false); }
     nearest=findNearest(); paintPrompt();
   }
-  if(dbgEl&&T-dbgT>0.5){ dbgT=T; if(dbgEl.style.color!=='rgb(255, 107, 107)'){ dbgEl.style.color='#7fa6d8'; dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' st:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' ev:'+lastEv; } }
   /* كاميرا */
   const px=inTuk?tuk.position.x:player.position.x, pz=inTuk?tuk.position.z:player.position.z;
   if(inTuk) yaw=tuk.rotation.y;
