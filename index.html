@@ -323,12 +323,12 @@ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-pe
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.32;
+renderer.toneMappingExposure=1.55;
 renderer.setSize(innerWidth,innerHeight);
 stage.appendChild(renderer.domElement);
 
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,220);
-const street=new THREE.Scene(); street.background=new THREE.Color(0x18233a); street.fog=new THREE.Fog(0x1d2a44,60,215);
+const street=new THREE.Scene(); street.background=new THREE.Color(0x2b3c60); street.fog=new THREE.Fog(0x2b3c60,75,235);
 const interior=new THREE.Scene(); interior.background=new THREE.Color(0x0a0910);
 let active=street;
 
@@ -370,9 +370,9 @@ function pool(x,z,size,color,op){
 function buildStreet(){
   const g=new THREE.Group(); street.add(g);
   /* أرض */
-  const road=new THREE.Mesh(new THREE.PlaneGeometry(9,300),mat(0x3a3742)); road.rotation.x=-Math.PI/2; road.position.set(0,0,140); g.add(road);
-  const sw1=new THREE.Mesh(new THREE.PlaneGeometry(5,300),mat(0x44404d)); sw1.rotation.x=-Math.PI/2; sw1.position.set(-6.5,0.02,140); g.add(sw1);
-  const sw2=new THREE.Mesh(new THREE.PlaneGeometry(5,300),mat(0x44404d)); sw2.rotation.x=-Math.PI/2; sw2.position.set(6.5,0.02,140); g.add(sw2);
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(9,300),mat(0x4b4754)); road.rotation.x=-Math.PI/2; road.position.set(0,0,140); g.add(road);
+  const sw1=new THREE.Mesh(new THREE.PlaneGeometry(5,300),mat(0x565160)); sw1.rotation.x=-Math.PI/2; sw1.position.set(-6.5,0.02,140); g.add(sw1);
+  const sw2=new THREE.Mesh(new THREE.PlaneGeometry(5,300),mat(0x565160)); sw2.rotation.x=-Math.PI/2; sw2.position.set(6.5,0.02,140); g.add(sw2);
   const water=new THREE.Mesh(new THREE.PlaneGeometry(70,320),mat(0x1b6478)); water.rotation.x=-Math.PI/2; water.position.set(45,-0.4,140); g.add(water);
   /* سور النيل */
   const wall=new THREE.Mesh(new THREE.BoxGeometry(0.4,1.1,300),mat(0x5a5068)); wall.position.set(9,0.55,140); g.add(wall);
@@ -402,7 +402,7 @@ function buildStreet(){
     /* واجهة مضيئة تحت اليافطة */
     const front=new THREE.Mesh(new THREE.PlaneGeometry(p.w*0.9,2.6),new THREE.MeshBasicMaterial({color:new THREE.Color(p.neon).multiplyScalar(0.42).add(new THREE.Color(0x1c1710))}));
     front.position.set(-7.92,1.4,z+p.w/2); front.rotation.y=Math.PI/2; g.add(front);
-    pool(-6.4,z+p.w/2,9,'rgb('+hexRgb(p.neon)+')',0.55);
+    pool(-6.2,z+p.w/2,11,'rgb('+hexRgb(p.neon)+')',0.72);
     /* باب */
     if(p.kind!=='gov'){
       const door=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2.4),basic(0x090810));
@@ -432,7 +432,7 @@ function buildStreet(){
     pole.position.set(7.9,2.6,zz); g.add(pole);
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),basic(0xf2f7ff));
     lamp.position.set(7.9,5.2,zz); g.add(lamp);
-    pool(7.0,zz,11,'rgb(210,225,255)',0.42); pool(0.4,zz,13,'rgb(150,165,200)',0.22);
+    pool(7.0,zz,14,'rgb(225,238,255)',0.62); pool(0.6,zz,16,'rgb(170,185,215)',0.34);
   }
   /* عربيات واقفة (instanced) */
   const carG=new THREE.BoxGeometry(1.9,1.25,4.2);
@@ -444,8 +444,9 @@ function buildStreet(){
   }
   g.add(cars);
   /* إضاءة */
-  street.add(new THREE.HemisphereLight(0x7f96d6,0x4a3a28,3.1)); street.add(new THREE.AmbientLight(0xffe0bb,1.0));
-  const d=new THREE.DirectionalLight(0xffd8a8,1.35); d.position.set(-8,16,6); street.add(d);
+  street.add(new THREE.HemisphereLight(0x9db4f0,0x5b4632,3.6)); street.add(new THREE.AmbientLight(0xffe6c8,1.7));
+  const d=new THREE.DirectionalLight(0xffd8a8,1.4); d.position.set(-8,16,6); street.add(d);
+  const fill=new THREE.DirectionalLight(0xb9cdff,0.95); fill.position.set(14,9,-8); street.add(fill);
   for(let i=0;i<6;i++){ const pl=new THREE.PointLight(0xffc98a,26,34); pl.position.set(-6.5,3.6,14+i*44); street.add(pl); }
   const p1=new THREE.PointLight(0x43e8cf,18,26); p1.position.set(-6,4,20); street.add(p1);
   const p2=new THREE.PointLight(0xff5f9e,14,24); p2.position.set(-6,4,44); street.add(p2);
