@@ -486,7 +486,7 @@ function buildTuk(){
   const seat=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.35,0.9),mat(0x7a2233)); seat.position.set(0,1.25,0.35); tuk.add(seat);
   const hl=new THREE.Mesh(new THREE.SphereGeometry(0.16,8,6),basic(0xfff3d0)); hl.position.set(0,0.95,1.28); tuk.add(hl);
   const tl=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.12,0.06),basic(0xff3b3b)); tl.position.set(0,1.0,-1.27); tuk.add(tl);
-  tuk.position.set(-5.4,0,21.5); tuk.rotation.y=0;
+  tuk.position.set(-5.6,0,18.4); tuk.rotation.y=0;
   street.add(tuk);
 }
 
@@ -662,7 +662,7 @@ function findNearest(){
   }
   let best=null,bd=1e9;
   npcMeshes.forEach(function(o){ const d=Math.hypot(o.m.position.x-player.position.x,o.m.position.z-player.position.z); if(d<2.6&&d<bd){bd=d;best={type:'npc',n:o.n};} });
-  PLACES.forEach(function(p){ if(!p.door)return; const d=Math.hypot(p.door.x-player.position.x,p.door.z-player.position.z); if(d<3.2&&d<bd){bd=d;best={type:'place',p:p};} });
+  PLACES.forEach(function(p){ if(!p.door||p.kind==='gov')return; const d=Math.hypot(p.door.x-player.position.x,p.door.z-player.position.z); if(d<3.2&&d<bd){bd=d;best={type:'place',p:p};} });
   const dt2=Math.hypot(tuk.position.x-player.position.x,tuk.position.z-player.position.z);
   if(dt2<3.0&&dt2<bd){ best={type:'tuk'}; }
   return best;
