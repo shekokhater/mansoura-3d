@@ -210,10 +210,12 @@ input{font-family:inherit}
   .dlg{left:50%;transform:translateX(-50%);width:520px;right:auto}
   .brand h1{font-size:52px}
 }
+#dbg{position:absolute;left:6px;bottom:calc(var(--safe-b) + 4px);z-index:60;font:10px/1.3 monospace;color:#7fa6d8;background:rgba(0,0,0,.45);padding:3px 5px;border-radius:6px;pointer-events:none;max-width:96vw;direction:ltr}
 </style>
 </head>
 <body>
 <div id="stage"></div>
+<div id="dbg"></div>
 
 <div class="hud hidden" id="hud">
   <div class="hud-row">
@@ -562,7 +564,11 @@ function npcMesh(n){
 
 /* ---------- الحالة العامة ---------- */
 let scene3D, yaw=0, tukSpeed=0, inTuk=false, keys={}, stick={on:false,dx:0,dy:0,id:null}, nearest=null, T=0, last=0, walkPhase=0, moving=false;
-let elAct, elHint;
+let elAct, elHint, dbgEl=null, dbgT=0, lastEv='-';
+function dbgEv(t){ lastEv=t; }
+function dbgErr(err){ if(dbgEl){ dbgEl.style.color='#ff6b6b'; dbgEl.textContent='ERR: '+((err&&err.message)||err); } }
+window.addEventListener('error',function(e){ dbgErr(e.error||e.message); });
+window.addEventListener('unhandledrejection',function(e){ dbgErr(e.reason); });
 
 function setup(){
   buildStreet();
@@ -574,7 +580,7 @@ function setup(){
   const pl=new THREE.PointLight(0xffe2b8,11,16); pl.position.set(0,2.4,0.4); player.add(pl);
   const tl=new THREE.PointLight(0xffd08a,7,9); tl.position.set(0,1.1,1.6); tuk.add(tl);
   scene3D=street;
-  elAct=document.getElementById('actBtn'); elHint=document.getElementById('hint');
+  elAct=document.getElementById('actBtn'); elHint=document.getElementById('hint'); dbgEl=document.getElementById('dbg');
   resize();
   addEventListener('resize',resize);
   wireControls();
@@ -588,32 +594,70 @@ function resize(){
 
 /* ---------- التحكم ---------- */
 function wireControls(){
-  const st=document.getElementById('stick'), kn=document.getElementById('knob'), R=46;
-  function start(e){ stick.on=true; stick.id=e.pointerId; move(e); e.preventDefault(); }
-  function move(e){
-    if(!stick.on||(stick.id!==null&&e.pointerId!==stick.id))return;
+  const st=document.getElementById('stick'), kn=document.getElementById('knob'), R=52;
+  let sid=null;
+  function setFrom(cx,cy){
     const r=st.getBoundingClientRect();
-    const dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
-    const m=Math.hypot(dx,dy)||1,k=Math.min(1,m/R);
+    const dx=cx-(r.left+r.width/2), dy=cy-(r.top+r.height/2);
+    const m=Math.hypot(dx,dy)||1, k=Math.min(1,m/R);
     stick.dx=(dx/m)*k; stick.dy=(dy/m)*k;
-    kn.style.transform='translate(calc(-50% + '+(dx/Math.max(1,m)*Math.min(m,R))+'px), calc(-50% + '+(dy/Math.max(1,m)*Math.min(m,R))+'px))';
-    e.preventDefault();
+    const px=(dx/Math.max(1,m))*Math.min(m,R), py=(dy/Math.max(1,m))*Math.min(m,R);
+    kn.style.transform='translate(calc(-50% + '+px+'px), calc(-50% + '+py+'px))';
   }
-  function end(){ stick.on=false; stick.id=null; stick.dx=0; stick.dy=0; kn.style.transform='translate(-50%,-50%)'; }
-  st.addEventListener('pointerdown',start); st.addEventListener('pointermove',move);
-  st.addEventListener('pointerup',end); st.addEventListener('pointercancel',end); st.addEventListener('pointerleave',end);
-  /* سحب لتدوير الكاميرا */
+  function down(cx,cy,id){ stick.on=true; sid=id; setFrom(cx,cy); dbgEv('stick'); }
+  function up(){ stick.on=false; sid=null; stick.dx=0; stick.dy=0; kn.style.transform='translate(-50%,-50%)'; }
+  function mv(e){
+    if(!stick.on)return;
+    if(e.touches){ const t=e.touches[0]; if(!t)return; setFrom(t.clientX,t.clientY); }
+    else setFrom(e.clientX,e.clientY);
+  }
+  st.addEventListener('pointerdown',function(e){ down(e.clientX,e.clientY,e.pointerId); e.preventDefault(); e.stopPropagation(); },{passive:false});
+  st.addEventListener('touchstart',function(e){ const t=e.touches[0]; if(t)down(t.clientX,t.clientY,'t'); e.preventDefault(); },{passive:false});
+  addEventListener('pointermove',function(e){ if(stick.on&&(sid===null||sid===e.pointerId)){ mv(e); if(e.cancelable)e.preventDefault(); } },{passive:false});
+  addEventListener('touchmove',function(e){ if(stick.on){ mv(e); if(e.cancelable)e.preventDefault(); } },{passive:false});
+  addEventListener('pointerup',function(e){ if(stick.on&&(sid===null||sid===e.pointerId)) up(); });
+  addEventListener('pointercancel',up);
+  addEventListener('touchend',function(){ if(stick.on) up(); });
+  addEventListener('touchcancel',up);
+  addEventListener('blur',up);
+
+  /* سحب لتدوير الكاميرا + دوسة على التوك توك */
   let drag=null;
-  renderer.domElement.addEventListener('pointerdown',function(e){ drag={x:e.clientX,y:e.clientY}; });
-  renderer.domElement.addEventListener('pointermove',function(e){
-    if(!drag)return;
-    yaw -= (e.clientX-drag.x)*0.006; drag={x:e.clientX,y:e.clientY};
-  });
-  renderer.domElement.addEventListener('pointerup',function(){ drag=null; });
-  addEventListener('keydown',function(e){ keys[e.key]=true; if(e.key===' '||e.key==='e'){interact();e.preventDefault();} });
+  const cv=renderer.domElement;
+  function camDown(cx,cy){ drag={x:cx,y:cy,moved:0}; }
+  function camMove(cx,cy){ if(!drag)return; const dx=cx-drag.x; drag.moved+=Math.abs(dx)+0; yaw-=dx*0.006; drag.x=cx; drag.y=cy; }
+  cv.addEventListener('pointerdown',function(e){ camDown(e.clientX,e.clientY); });
+  cv.addEventListener('pointermove',function(e){ if(drag) camMove(e.clientX,e.clientY); });
+  cv.addEventListener('touchstart',function(e){ const t=e.touches[0]; if(t) camDown(t.clientX,t.clientY); },{passive:true});
+  cv.addEventListener('touchmove',function(e){ const t=e.touches[0]; if(t&&drag) camMove(t.clientX,t.clientY); },{passive:true});
+  cv.addEventListener('pointerup',function(e){ if(drag&&drag.moved<12) tapWorld(e.clientX,e.clientY); drag=null; });
+  cv.addEventListener('touchend',function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(drag&&drag.moved<14&&t) tapWorld(t.clientX,t.clientY); drag=null; });
+
+  addEventListener('keydown',function(e){ keys[e.key]=true; if(e.key===' '||e.key==='e'){ actFire(); e.preventDefault(); } });
   addEventListener('keyup',function(e){ keys[e.key]=false; });
-  elAct.addEventListener('click',interact);
-  document.getElementById('dlgClose').addEventListener('click',closeDialogue);
+
+  let actT=0;
+  function actFire(e){
+    if(e){ if(e.cancelable)e.preventDefault(); e.stopPropagation(); }
+    const now=Date.now(); if(now-actT<400)return; actT=now; dbgEv('act');
+    try{ interact(); }catch(err){ dbgErr(err); }
+  }
+  elAct.addEventListener('pointerdown',actFire,{passive:false});
+  elAct.addEventListener('touchstart',actFire,{passive:false});
+  elAct.addEventListener('click',actFire,{passive:false});
+
+  const dc=document.getElementById('dlgClose');
+  ['pointerdown','touchstart','click'].forEach(function(t){ dc.addEventListener(t,function(e){ if(e.cancelable)e.preventDefault(); dbgEv('dlgclose'); closeDialogue(); },{passive:false}); });
+}
+function tapWorld(cx,cy){
+  try{
+    const r=renderer.domElement.getBoundingClientRect();
+    const ndc=new THREE.Vector2(((cx-r.left)/r.width)*2-1, -((cy-r.top)/r.height)*2+1);
+    const ray=new THREE.Raycaster(); ray.setFromCamera(ndc,camera);
+    const hits=ray.intersectObject(tuk,true);
+    if(hits.length){ if(!inTuk){ toggleTuk(); } dbgEv('tap-tuk'); return; }
+    dbgEv('tap');
+  }catch(err){ dbgErr(err); }
 }
 
 /* ---------- الحلقة ---------- */
@@ -665,6 +709,7 @@ function loop(ts){
     S.minutes+=dt*0.9; if(S.minutes>=1440){ S.minutes=1440; sleep(false); }
     nearest=findNearest(); paintPrompt();
   }
+  if(dbgEl&&T-dbgT>0.5){ dbgT=T; if(dbgEl.style.color!=='rgb(255, 107, 107)'){ dbgEl.style.color='#7fa6d8'; dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' st:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' ev:'+lastEv; } }
   /* كاميرا */
   const px=inTuk?tuk.position.x:player.position.x, pz=inTuk?tuk.position.z:player.position.z;
   if(inTuk) yaw=tuk.rotation.y;
@@ -913,7 +958,10 @@ function startGame(){
   document.getElementById('stick').classList.remove('hidden');
   S.started=true;
   player.position.set(S.x,0,S.z);
+  tuk.position.set(S.x+1.5,0,S.z+0.6); tuk.rotation.y=0;
   camera.position.set(S.x,3,S.z-5.6);
+  inTuk=true; tukSpeed=0; player.visible=false; yaw=tuk.rotation.y;
+  setObj('سوق التوك توك — وصّل ناس بأجرة');
   paintHud();
   if(!S.flags.seenIntro){ setObj('اتكلم مع عم صابر في 9BOX'); setTimeout(function(){ showStory('intro'); },700); }
   save();
@@ -930,8 +978,9 @@ function boot(){
     document.getElementById('nameInput').value=S.name; paintAvatar();
   }
   document.getElementById('startBtn').addEventListener('click',startGame);
+  try{ setup(); }catch(err){ dbgErr(err); }
   const ready=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
-  ready.then(setup).catch(setup);
+  ready.then(function(){ try{ if(!renderer.domElement.parentNode) setup(); }catch(e){} }).catch(function(){});
   setInterval(paintHud,700);
   const q=location.search;
   if(/nostory/.test(q)) S.flags.seenIntro=true;
