@@ -429,6 +429,7 @@ function labanTexture(){
   const c=cv.getContext('2d');
   const bg=c.createLinearGradient(0,0,0,200); bg.addColorStop(0,'#0b1f6b'); bg.addColorStop(1,'#08134a');
   c.fillStyle=bg; c.fillRect(0,0,1024,200);
+  c.save(); c.translate(1024,0); c.scale(-1,1);
   c.strokeStyle='#8fd0ff'; c.lineWidth=5; c.strokeRect(7,7,1010,186);
   /* اللوجو */
   c.beginPath(); c.arc(112,100,60,0,Math.PI*2); c.fillStyle='#ffffff'; c.fill();
@@ -442,6 +443,7 @@ function labanTexture(){
   c.save(); c.shadowColor='#7fd0ff'; c.shadowBlur=20; c.fillStyle='#e6f4ff';
   c.font='700 46px Cairo, sans-serif'; c.fillText('٢٥٧٦١',880,86);
   c.font='600 26px Cairo, sans-serif'; c.fillStyle='#a8d6ff'; c.fillText('أصل الحاجة',880,142); c.restore();
+  c.restore();
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
 const traffic=[];
@@ -717,6 +719,7 @@ function buildStreet(){
     const k=new THREE.Mesh(new THREE.BoxGeometry(2.3,2.2,2.5),std({color:0x2f6f9a,roughness:0.6})); k.position.set(7.5,1.1,kz); k.castShadow=true; g.add(k);
     const kr=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.14,2.9),std({color:0xe6ddc9})); kr.position.set(7.5,2.25,kz); kr.castShadow=true; g.add(kr); }
   for(let i=0;i<9;i++){ const tz=18+i*30;
+    if(tz>22&&tz<40) continue;
     const tr2=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,2.6,6),std({color:0x6f5334,roughness:0.95})); tr2.position.set(-5.0,1.3,tz); tr2.castShadow=true; g.add(tr2);
     const cn=new THREE.Mesh(new THREE.SphereGeometry(1.15,8,6),std({color:0x4b7f3f,roughness:0.92})); cn.position.set(-5.0,3.0,tz); cn.scale.set(1,0.85,1); cn.castShadow=true; g.add(cn);
     const cn2=new THREE.Mesh(new THREE.SphereGeometry(0.8,7,5),std({color:0x568c46,roughness:0.92})); cn2.position.set(-4.6,3.5,tz+0.5); cn2.castShadow=true; g.add(cn2);
