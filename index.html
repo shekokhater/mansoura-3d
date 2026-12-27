@@ -335,6 +335,7 @@ const TEX={"asphalt": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
 /* المشاية ٣د — العالم واللاعب والكاميرا */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import {clone as skClone} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 import {MeshoptDecoder} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 
 const SKINS=[0xf0c9a6,0xdfa877,0xb57f4f,0x7c4a2d], HAIRS=[0x15110f,0x3b2417,0x6d4520,0xd9b26a], SHIRTS=[0xe9c777,0x2f6f6a,0x7a2233,0x262833];
@@ -1209,6 +1210,62 @@ function unseatPlayer(){
   }catch(err){}
 }
 
+/* ---------- ناس الشارع بموديلات حقيقية ---------- */
+const NPC_FILES=['models/people/npc1.glb','models/people/npc2.glb','models/people/npc3.glb','models/people/npc4.glb'];
+const npcProtos=[], npcMixers=[];
+function fitHuman(o,target){
+  let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
+  o.updateMatrixWorld(true);
+  function bb(){
+    if(!sk||!sk.skeleton||!sk.skeleton.bones.length) return null;
+    const mn=new THREE.Vector3(1e9,1e9,1e9), mx=new THREE.Vector3(-1e9,-1e9,-1e9), v=new THREE.Vector3();
+    sk.skeleton.bones.forEach(function(b){ b.getWorldPosition(v); mn.min(v); mx.max(v); });
+    return {mn:mn,mx:mx};
+  }
+  let b=bb();
+  if(b){ o.scale.multiplyScalar(target/Math.max(0.0001,b.mx.y-b.mn.y)); o.updateMatrixWorld(true); b=bb(); }
+  if(b){ o.position.set(-(b.mn.x+b.mx.x)/2,-b.mn.y+0.02,-(b.mn.z+b.mx.z)/2); }
+  else{ const box=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); box.getCenter(c); o.position.set(-c.x,-box.min.y,-c.z); }
+  o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
+  return o;
+}
+function loadNpcModels(){
+  const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+  NPC_FILES.forEach(function(f,i){
+    ld.load(f+'?v=1', function(gl){
+      try{
+        const o=gl.scene; fitHuman(o,1.72);
+        let idle=null; (gl.animations||[]).forEach(function(c){ if(!idle&&/^idle/i.test(c.name||'')) idle=c; });
+        if(!idle&&gl.animations&&gl.animations.length) idle=gl.animations[0];
+        npcProtos[i]={scene:o, idle:idle};
+        dressNpcs();
+      }catch(err){}
+    }, undefined, function(){});
+  });
+}
+function dressNpcs(){
+  try{
+    const lists=[(typeof npcMeshes!=='undefined'?npcMeshes:[]),(typeof inMeshes!=='undefined'?inMeshes:[])];
+    let k=0;
+    lists.forEach(function(list){
+      list.forEach(function(entry){
+        const idx=k++%Math.max(1,npcProtos.length);
+        const proto=npcProtos[idx]; if(!proto||!proto.scene) return;
+        if(entry.glb) return;
+        const c=skClone(proto.scene);
+        c.rotation.y=Math.random()*Math.PI*2;
+        entry.m.children.slice().forEach(function(ch){ if(ch.isMesh) ch.visible=false; });
+        entry.m.add(c); entry.glb=c;
+        if(proto.idle){
+          const mx=new THREE.AnimationMixer(c);
+          const act=mx.clipAction(proto.idle); act.play(); act.time=Math.random()*2;
+          npcMixers.push(mx);
+        }
+      });
+    });
+  }catch(err){}
+}
+
 /* ---------- الناس ---------- */
 const NPCS=[
   {id:'saber',name:'عم صابر',role:'صاحب 9BOX',x:-6.4,z:20.5,c:0xe9c777,lines:['قعد يا ابني. إنت محمود صح؟','أنا فاتح هنا من ٢٠٠٩. شوفت ناس كتير قعدوا مكانك.','الشغل عندي موجود، بس عايز إيد بتشتغل.']},
@@ -1254,6 +1311,7 @@ function setup(){
   buildInterior();
   NPCS.forEach(function(n){ const m=npcMesh(n); street.add(m); npcMeshes.push({n:n,m:m}); });
   IN_NPCS.forEach(function(n){ const m=npcMesh(n); interior.add(m); inMeshes.push({n:n,m:m}); });
+  try{ loadNpcModels(); }catch(err){}
   buildTuk();
   buildPlayer(); street.add(player);
   const pl=new THREE.PointLight(0xffe2b8,11,16); pl.position.set(0,2.4,0.4); player.add(pl);
@@ -1403,6 +1461,7 @@ function updateTraffic(dt){
 function loopBody(ts){
   const dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; T+=dt;
   try{ updateTraffic(dt); }catch(err){}
+  try{ if(typeof npcMixers!=='undefined') for(var _i=0;_i<npcMixers.length;_i++) npcMixers[_i].update(dt); }catch(err){}
   try{
     if(typeof playerMixer!=='undefined'&&playerMixer&&!(typeof inTuk!=='undefined'&&inTuk)){
       const mv=(typeof moving!=='undefined'&&moving);
