@@ -333,6 +333,8 @@ const TEX={"asphalt": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
 
 /* المشاية ٣د — العالم واللاعب والكاميرا */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 
 const SKINS=[0xf0c9a6,0xdfa877,0xb57f4f,0x7c4a2d], HAIRS=[0x15110f,0x3b2417,0x6d4520,0xd9b26a], SHIRTS=[0xe9c777,0x2f6f6a,0x7a2233,0x262833];
 const PLACES=[
@@ -853,25 +855,59 @@ function buildStreet(){
     }
   })();
 
-  /* ---------- عربيات (موديل بعجل وكرسي وفوانيس) ---------- */
-  const carCols=[0x8d9aa6,0xb5b0a6,0x6d7f8c,0xc9c2b4,0x9a6b5a,0x6b2f2f,0x2f4f6b];
+  /* ---------- عربيات حقيقية (GLB من mint.gg، CC0) ---------- */
+  const CAR_MODELS=[
+    {f:'realistic-modern-car',len:4.45,yaw:0},
+    {f:'black-city-taxi',len:4.6,yaw:0},
+    {f:'white-crossover-suv',len:4.65,yaw:0},
+    {f:'compact-cargo-van',len:4.95,yaw:0},
+    {f:'compact-pickup-truck',len:5.15,yaw:0},
+    {f:'egyptian-microbus',len:5.2,yaw:0},
+    {f:'cargo-lorry',len:6.4,yaw:0}
+  ];
+  const carProto={}, carSlots=[];
+  const glLoader=new GLTFLoader(); glLoader.setMeshoptDecoder(MeshoptDecoder);
+  function normCar(gl,m){
+    const o=gl.scene, b=new THREE.Box3().setFromObject(o), sz=new THREE.Vector3(); b.getSize(sz);
+    const k=m.len/Math.max(sz.x,sz.z); o.scale.setScalar(k);
+    if(sz.x>sz.z) o.rotation.y=Math.PI/2;
+    o.updateMatrixWorld(true);
+    const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
+    o.position.set(-c.x,-b2.min.y,-c.z);
+    const wrap=new THREE.Group(); wrap.add(o);
+    const wh=[];
+    o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; } if(/wheel|tyre|tire|rim/i.test(x.name)) wh.push(x); });
+    wrap.userData.yaw=m.yaw||0; wrap.userData.wheels=wh;
+    return wrap;
+  }
+  function fillSlot(sl){
+    const pr=carProto[sl.model]; if(!pr||sl.filled) return;
+    const c=pr.clone(true);
+    c.rotation.y=pr.userData.yaw||0;
+    sl.grp.add(c); sl.filled=true;
+    if(sl.trafficEntry){ sl.trafficEntry.wheels=c.userData.wheels||[]; }
+  }
+  CAR_MODELS.forEach(function(m){
+    glLoader.load('models/cars/'+m.f+'.glb', function(gl){
+      try{ carProto[m.f]=normCar(gl,m); carSlots.forEach(fillSlot); }catch(err){}
+    }, undefined, function(){});
+  });
+  function carSlot(x,z,ry,model,moving,dir,sp){
+    const grp=new THREE.Group(); grp.position.set(x,0,z); grp.rotation.y=ry; g.add(grp);
+    const sl={grp:grp,model:model,filled:false,trafficEntry:null};
+    if(moving){ const e={m:grp,dir:dir,sp:sp,wheels:[]}; traffic.push(e); sl.trafficEntry=e; }
+    carSlots.push(sl); fillSlot(sl);
+    return sl;
+  }
   for(let i=0;i<16;i++){
     const cz=42+i*15, side=(i%2?1:-1);
-    const kind=CAR_KINDS[(i*5+3)%CAR_KINDS.length];
-    const c=carModel(CAR_COLS[(i*7+1)%CAR_COLS.length],kind,(i%3)*0.35);
-    c.position.set(side*(3.3+((i%3)*0.15)),0,cz); c.rotation.y=side>0?0:Math.PI; g.add(c);
+    carSlot(side*(3.3+((i%3)*0.15)),cz,side>0?0:Math.PI,CAR_MODELS[(i*3+1)%CAR_MODELS.length].f,false,1,0);
   }
-  const evoA=evoModel(); evoA.position.set(3.35,0,27); evoA.rotation.y=Math.PI; g.add(evoA);
-  const suvA=suvModel(); suvA.position.set(-3.4,0,30); suvA.rotation.y=0; g.add(suvA);
-  const evoB=evoModel(); evoB.position.set(-1.7,0,104); evoB.rotation.y=0; g.add(evoB);
-  traffic.push({m:evoB,dir:1,sp:7.6,wheels:evoB.userData.wheels});
-  const suvB=suvModel(); suvB.position.set(1.7,0,158); suvB.rotation.y=Math.PI; g.add(suvB);
-  traffic.push({m:suvB,dir:-1,sp:6.9,wheels:suvB.userData.wheels});
+  carSlot(3.35,27,Math.PI,'black-city-taxi',false,1,0);
+  carSlot(-3.4,30,0,'white-crossover-suv',false,1,0);
   for(let i=0;i<10;i++){
-    const dir=(i%2)?1:-1, kind=CAR_KINDS[(i*3+1)%CAR_KINDS.length];
-    const c=carModel(CAR_COLS[(i*5+4)%CAR_COLS.length],kind,(i%4)*0.25);
-    c.position.set(dir>0?-1.7:1.7,0,58+i*26); c.rotation.y=dir>0?0:Math.PI; g.add(c);
-    traffic.push({m:c,dir:dir,sp:5.2+i*0.5,wheels:c.userData.wheels});
+    const dir=(i%2)?1:-1;
+    carSlot(dir>0?-1.7:1.7,58+i*26,dir>0?0:Math.PI,CAR_MODELS[(i*5+2)%CAR_MODELS.length].f,true,dir,5.2+i*0.5);
   }
 
   /* ---------- شارع ديكور: أعمدة نور، كشك، إشارة ---------- */
