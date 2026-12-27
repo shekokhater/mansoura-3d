@@ -415,7 +415,7 @@ function skyTexture(){
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
 function buildSky(){
-  const geo=new THREE.SphereGeometry(320,24,16);
+  const geo=new THREE.SphereGeometry(190,24,16);
   const m=new THREE.MeshBasicMaterial({map:skyTexture(),side:THREE.BackSide,fog:false});
   const dome=new THREE.Mesh(geo,m); dome.position.set(0,0,150); street.add(dome);
 }
