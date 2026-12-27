@@ -214,10 +214,17 @@ input{font-family:inherit}
 #drivePad{position:absolute;bottom:calc(var(--safe-b) + 14px);left:12px;right:12px;display:flex;align-items:flex-end;gap:14px;z-index:26;justify-content:space-between;direction:ltr}
 #drivePad .pair{display:flex;gap:10px;align-items:flex-end}
 bdi{unicode-bidi:isolate}
-.pedal{width:78px;height:78px;border-radius:50%;font-size:14px;font-weight:900;border:2px solid #fff;touch-action:none;box-shadow:0 8px 20px rgba(0,0,0,.3)}
-.pedal.gas{color:#0d2b14;background:linear-gradient(180deg,#b6f5a8,#3fae4a);border-color:#e9ffe3}
-.pedal.brake{color:#3a0d0d;background:linear-gradient(180deg,#ffb3a7,#d94b3a);border-color:#ffe6e1}
-.pedal:active{transform:scale(.94);filter:brightness(1.12)}
+.pedal{width:70px;height:96px;border-radius:16px 16px 22px 22px;touch-action:none;color:#eef4ff;font-size:12px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.13) 0 2px,rgba(0,0,0,.16) 2px 8px),linear-gradient(160deg,#3a3f46,#191c21);
+  border:2px solid #5a616b;box-shadow:0 7px 16px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.22);transform:rotate(-5deg)}
+.pedal.gas{border-color:#4fbf5c;box-shadow:0 7px 16px rgba(0,0,0,.45),inset 0 0 0 2px rgba(79,191,92,.4)}
+.pedal.brake{border-color:#d9534f;box-shadow:0 7px 16px rgba(0,0,0,.45),inset 0 0 0 2px rgba(217,83,79,.4)}
+.pedal:active{transform:rotate(-5deg) translateY(4px) scale(.97);filter:brightness(1.25)}
+.dbtn{color:transparent;position:relative}
+.dbtn::before{content:'';position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-52%,-50%);
+  border-top:14px solid transparent;border-bottom:14px solid transparent;border-right:21px solid #16243f;filter:drop-shadow(0 1px 0 rgba(255,255,255,.85))}
+#btnR::before{border-right:0;border-left:21px solid #16243f;transform:translate(-48%,-50%)}
 #horn{position:absolute;bottom:calc(var(--safe-b) + 104px);right:18px;z-index:27}
 #drivePad .pair{display:flex;gap:12px;align-items:center}
 .dbtn{width:84px;height:84px;border-radius:50%;font-size:30px;font-weight:900;color:#1b2b4a;background:linear-gradient(180deg,#ffffff,#dbe6f5);border:2px solid #ffffff;box-shadow:0 8px 20px rgba(0,0,0,.28);touch-action:none}
@@ -698,7 +705,7 @@ function buildStreet(){
   /* ---------- عربيات (موديل بعجل وكرسي وفوانيس) ---------- */
   const carCols=[0x8d9aa6,0xb5b0a6,0x6d7f8c,0xc9c2b4,0x9a6b5a,0x6b2f2f,0x2f4f6b];
   for(let i=0;i<10;i++){
-    const cz=14+i*26, side=(i%2?1:-1), kind=(i%5===0?'van':(i%3===0?'hatch':'sedan'));
+    const cz=26+i*26, side=(i%2?1:-1), kind=(i%5===0?'van':(i%3===0?'hatch':'sedan'));
     const c=carModel(carCols[i%7],kind); c.position.set(side*3.5,0,cz); c.rotation.y=side>0?0:Math.PI; g.add(c);
   }
   for(let i=0;i<6;i++){
@@ -1000,26 +1007,39 @@ function wireControls(){
   elAct.addEventListener('click',actFire,{passive:false});
 
   const bL=document.getElementById('btnL'), bR=document.getElementById('btnR'), horn=document.getElementById('horn');
+  /* كل زرار بيتبع الـpointer id بتاعه: تقدر تدوس بنزين بإيد وتدركس بالإيد التانية */
+  function holdControl(el,onDown,onUp){
+    if(!el)return;
+    let pid=null;
+    function down(e){
+      if(pid!==null)return;
+      pid=(e.pointerId!==undefined)?e.pointerId:'t';
+      try{ if(el.setPointerCapture&&e.pointerId!==undefined) el.setPointerCapture(e.pointerId); }catch(err){}
+      onDown();
+      if(e.cancelable)e.preventDefault();
+      e.stopPropagation();
+    }
+    function up(e){
+      if(pid===null)return;
+      if(e&&e.pointerId!==undefined&&e.pointerId!==pid)return;
+      pid=null; onUp();
+    }
+    el.addEventListener('pointerdown',down,{passive:false});
+    el.addEventListener('pointerup',up);
+    el.addEventListener('pointercancel',up);
+    el.addEventListener('pointerleave',up);
+    el.addEventListener('lostpointercapture',up);
+    el.addEventListener('touchstart',function(e){ if(e.cancelable)e.preventDefault(); },{passive:false});
+  }
   function hold(el,v){
-    function on(e){ btnSteer=v; dbgEv('steer'+v); if(e.cancelable)e.preventDefault(); e.stopPropagation(); }
-    function off(){ btnSteer=0; }
-    el.addEventListener('pointerdown',on,{passive:false}); el.addEventListener('touchstart',on,{passive:false});
-    addEventListener('pointerup',off); addEventListener('touchend',off); addEventListener('touchcancel',off); el.addEventListener('pointercancel',off);
+    holdControl(el,function(){ btnSteer=v; dbgEv('steer'+v); },function(){ if(btnSteer===v) btnSteer=0; });
   }
   if(bL&&bR){ hold(bL,-1); hold(bR,1); }
   if(horn){ ['pointerdown','touchstart'].forEach(function(t){ horn.addEventListener(t,function(e){ if(e.cancelable)e.preventDefault(); dbgEv('horn'); try{ toast('بييب بييب!',''); }catch(err){} },{passive:false}); }); }
 
   const bGas=document.getElementById('btnGas'), bBrake=document.getElementById('btnBrake');
-  function pedal(el,set){
-    if(!el)return;
-    function on(e){ set(true); dbgEv('pedal'); if(e.cancelable)e.preventDefault(); e.stopPropagation(); }
-    function off(){ set(false); }
-    el.addEventListener('pointerdown',on,{passive:false}); el.addEventListener('touchstart',on,{passive:false});
-    el.addEventListener('pointerup',off); el.addEventListener('pointercancel',off);
-    addEventListener('pointerup',off); addEventListener('touchend',off); addEventListener('touchcancel',off);
-  }
-  pedal(bGas,function(v){ btnGas=v; });
-  pedal(bBrake,function(v){ btnBrake=v; });
+  holdControl(bGas,function(){ btnGas=true; dbgEv('gas'); },function(){ btnGas=false; });
+  holdControl(bBrake,function(){ btnBrake=true; dbgEv('brake'); },function(){ btnBrake=false; });
   const hm=document.getElementById('hudMiss');
   if(hm){ ['pointerdown','touchstart','click'].forEach(function(t){ hm.addEventListener(t,function(e){ if(e.cancelable)e.preventDefault(); try{ toast('المهمات جاية في المرحلة الجاية',''); }catch(err){} },{passive:false}); }); }
   const dc=document.getElementById('dlgClose');
@@ -1047,8 +1067,8 @@ function updateTraffic(dt){
   if(typeof traffic==='undefined'||!traffic.length)return;
   for(let i=0;i<traffic.length;i++){
     const c=traffic[i]; let sp=c.sp;
-    const dz=(tuk.position.z-c.m.position.z)*c.dir;
-    if(Math.abs(tuk.position.x-c.m.position.x)<2.6&&dz>0&&dz<14) sp=0;
+    const gapZ=Math.abs(tuk.position.z-c.m.position.z), gapX=Math.abs(tuk.position.x-c.m.position.x);
+    if(gapX<2.8&&gapZ<15) sp=0;
     c.m.position.z+=c.dir*sp*dt;
     if(c.dir>0&&c.m.position.z>288) c.m.position.z=-14;
     if(c.dir<0&&c.m.position.z<-14) c.m.position.z=288;
