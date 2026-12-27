@@ -1062,6 +1062,23 @@ function buildTuk(){
   tuk.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
   tuk.position.set(-5.6,0,18.4); tuk.rotation.y=0;
   street.add(tuk);
+  /* توك توك حقيقي (GLB) بدل المجسم اليدوي */
+  const tukLoader=new GLTFLoader(); tukLoader.setMeshoptDecoder(MeshoptDecoder);
+  tukLoader.load('models/cars/indian-auto-rickshaw.glb', function(gl){
+    try{
+      const o=gl.scene, b=new THREE.Box3().setFromObject(o), sz=new THREE.Vector3(); b.getSize(sz);
+      const k=2.65/Math.max(sz.x,sz.z); o.scale.setScalar(k);
+      if(sz.x>sz.z) o.rotation.y=Math.PI/2;
+      o.updateMatrixWorld(true);
+      const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
+      o.position.set(-c.x,-b2.min.y,-c.z);
+      o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; } });
+      const wrap=new THREE.Group(); wrap.rotation.y=Math.PI; wrap.add(o);
+      while(tuk.children.length) tuk.remove(tuk.children[0]);
+      tukWheels=[];
+      tuk.add(wrap);
+    }catch(err){}
+  }, undefined, function(){});
 }
 
 /* ---------- اللاعب ---------- */
