@@ -1227,7 +1227,11 @@ function fitHuman(o,target){
   if(b){ o.scale.multiplyScalar(target/Math.max(0.0001,b.mx.y-b.mn.y)); o.updateMatrixWorld(true); b=bb(); }
   if(b){ o.position.set(-(b.mn.x+b.mx.x)/2,-b.mn.y+0.02,-(b.mn.z+b.mx.z)/2); }
   else{ const box=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); box.getCenter(c); o.position.set(-c.x,-box.min.y,-c.z); }
-  o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
+  o.traverse(function(x){ if(x.isMesh){
+    x.castShadow=true;
+    x.frustumCulled=true;
+    try{ if(x.geometry){ if(!x.geometry.boundingSphere) x.geometry.computeBoundingSphere(); if(x.geometry.boundingSphere) x.geometry.boundingSphere.radius*=1.8; } }catch(err){}
+  } });
   return o;
 }
 function loadNpcModels(){
@@ -1466,7 +1470,12 @@ function updateTraffic(dt){
 function loopBody(ts){
   const dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; T+=dt;
   try{ updateTraffic(dt); }catch(err){}
-  try{ if(typeof npcMixers!=='undefined') for(var _i=0;_i<npcMixers.length;_i++) npcMixers[_i].update(dt); }catch(err){}
+  try{
+    if(typeof npcMixers!=='undefined'){
+      _npcTick=(typeof _npcTick==='number'?_npcTick:0)+1;
+      if(_npcTick%2===0){ for(var _i=0;_i<npcMixers.length;_i++) npcMixers[_i].update(dt*2); }
+    }
+  }catch(err){}
   try{
     if(typeof playerMixer!=='undefined'&&playerMixer&&!(typeof inTuk!=='undefined'&&inTuk)){
       const mv=(typeof moving!=='undefined'&&moving);
