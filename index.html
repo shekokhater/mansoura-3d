@@ -225,9 +225,6 @@ bdi{unicode-bidi:isolate}
 .dbtn::before{content:'';position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-52%,-50%);
   border-top:14px solid transparent;border-bottom:14px solid transparent;border-right:21px solid #16243f;filter:drop-shadow(0 1px 0 rgba(255,255,255,.85))}
 #btnR::before{border-right:0;border-left:21px solid #16243f;transform:translate(-48%,-50%)}
-#zoomPad{position:absolute;bottom:calc(var(--safe-b) + 200px);right:14px;z-index:27;display:flex;flex-direction:column;gap:8px}
-.zbtn{width:50px;height:50px;border-radius:50%;font-size:24px;font-weight:900;line-height:1;color:#1b2b4a;background:linear-gradient(180deg,#ffffff,#dbe6f5);border:2px solid #ffffff;box-shadow:0 6px 16px rgba(0,0,0,.28);touch-action:none;display:flex;align-items:center;justify-content:center}
-.zbtn:active{transform:scale(.93);background:linear-gradient(180deg,#ffe9a8,#f3cf78)}
 #horn{position:absolute;bottom:calc(var(--safe-b) + 104px);right:18px;z-index:27}
 #drivePad .pair{display:flex;gap:12px;align-items:center}
 .dbtn{width:84px;height:84px;border-radius:50%;font-size:30px;font-weight:900;color:#1b2b4a;background:linear-gradient(180deg,#ffffff,#dbe6f5);border:2px solid #ffffff;box-shadow:0 8px 20px rgba(0,0,0,.28);touch-action:none}
@@ -248,7 +245,6 @@ body:has(#drivePad:not(.hidden)) .act{bottom:calc(var(--safe-b) + 112px);left:50
   <span class="pair"><button id="btnBrake" class="pedal brake">فرامل</button><button id="btnGas" class="pedal gas">بنزين</button></span>
 </div>
 <button id="horn" class="horn">كلاكس</button>
-<span id="zoomPad"><button id="zoomIn" class="zbtn">+</button><button id="zoomOut" class="zbtn">&minus;</button></span>
 <div id="driveHud"><span id="hudDMoney">0 ج</span><span id="hudDDist">0 م</span><span id="hudDPax">زباين 0/9</span><button id="hudMiss">المهمات</button></div>
 
 
@@ -1433,13 +1429,6 @@ function wireControls(){
     holdControl(el,function(){ btnSteer=v; dbgEv('steer'+v); },function(){ if(btnSteer===v) btnSteer=0; });
   }
   if(bL&&bR){ hold(bL,-1); hold(bR,1); }
-  const zIn=document.getElementById('zoomIn'), zOut=document.getElementById('zoomOut');
-  [[zIn,0.12],[zOut,-0.12]].forEach(function(pair){
-    const el2=pair[0], d=pair[1]; if(!el2) return;
-    ['pointerdown','touchstart'].forEach(function(t){
-      el2.addEventListener(t,function(e){ if(e.cancelable)e.preventDefault(); e.stopPropagation(); setZoom(camZoom+d); dbgEv('zoom'); },{passive:false});
-    });
-  });
   cv.addEventListener('wheel',function(e){ e.preventDefault(); setZoom(camZoom*(1+e.deltaY*0.0012)); },{passive:false});
   let pinch=0;
   cv.addEventListener('touchstart',function(e){ if(e.touches.length===2){ pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); } },{passive:true});
@@ -1542,7 +1531,7 @@ function loopBody(ts){
     if(moving){
       ix/=m; iy/=m;
       const fx=Math.sin(yaw), fz=Math.cos(yaw);
-      const dx=ix*fz + iy*fx, dz=-ix*fx + iy*fz;
+      const dx=ix*fz - iy*fx, dz=-ix*fx - iy*fz;
       const sp=4.6*dt;
       const nx=player.position.x+dx*sp, nz=player.position.z+dz*sp;
       if(S.inside){ player.position.x=Math.max(-6.4,Math.min(6.4,nx)); player.position.z=Math.max(-4.8,Math.min(5,nz)); }
