@@ -1266,32 +1266,63 @@ function dressNpcs(){
         c.rotation.y=walking?0:Math.random()*Math.PI*2;
         entry.m.children.slice().forEach(function(ch){ if(ch.isMesh) ch.visible=false; });
         entry.m.add(c); entry.glb=c;
-        const clip=walking?(proto.walk||proto.idle):proto.idle;
-        if(clip){
-          const mx=new THREE.AnimationMixer(c);
-          const act=mx.clipAction(clip); act.play(); act.time=Math.random()*2;
-          npcMixers.push(mx); entry.mx=mx;
-        }
+        if(!proto.idle&&!proto.walk){ c.visible=false; return; }
+        const mx=new THREE.AnimationMixer(c);
+        const aWalk=proto.walk?mx.clipAction(proto.walk):null;
+        const aIdle=proto.idle?mx.clipAction(proto.idle):null;
         if(walking){
-          const dir=Math.random()<0.5?-1:1;
+          if(aWalk){ aWalk.play(); aWalk.setEffectiveWeight(1); }
+          if(aIdle){ aIdle.play(); aIdle.setEffectiveWeight(0); }
+        }else{
+          if(aIdle){ aIdle.play(); aIdle.setEffectiveWeight(1); }
+        }
+        entry.mx=mx; entry.aWalk=aWalk; entry.aIdle=aIdle;
+        npcMixers.push(mx);
+        if(walking&&aWalk){
           const z0=entry.m.position.z;
-          entry.walk={dir:dir, sp:0.9+Math.random()*0.9, lo:Math.max(6,z0-9-Math.random()*7), hi:Math.min(268,z0+9+Math.random()*7)};
-          c.rotation.y=dir>0?0:Math.PI;
+          entry.walk={state:'walk', z0:z0, tz:npcTarget(z0), sp:0.9+Math.random()*0.9, idleT:0};
+          const d0=(entry.walk.tz>z0)?1:-1;
+          c.rotation.y=d0>0?0:Math.PI;
+          aWalk.timeScale=(entry.walk.sp/1.35);
         }
       });
     });
   }catch(err){}
 }
 
+function npcTarget(z0){
+  for(var t=0;t<6;t++){
+    var z=z0+(Math.random()<0.5?-1:1)*(8+Math.random()*20);
+    if(z>6&&z<268) return z;
+  }
+  return Math.max(8,Math.min(266,z0+12));
+}
+function npcWeights(e,walking){
+  try{
+    if(e.aWalk) e.aWalk.setEffectiveWeight(walking?1:0);
+    if(e.aIdle) e.aIdle.setEffectiveWeight(walking?0:1);
+  }catch(err){}
+}
 function updateNpcs(dt){
   try{ window.__npc=(typeof npcMeshes!=='undefined')?npcMeshes:[]; window.__pl=(typeof player!=='undefined')?player:null; }catch(e){}
   try{
     for(var i=0;i<npcMeshes.length;i++){
       var e=npcMeshes[i]; if(!e||!e.walk||!e.glb) continue;
       var w2=e.walk;
-      e.m.position.z+=w2.dir*w2.sp*dt;
-      if(e.m.position.z>=w2.hi){ e.m.position.z=w2.hi; w2.dir=-1; e.glb.rotation.y=Math.PI; }
-      if(e.m.position.z<=w2.lo){ e.m.position.z=w2.lo; w2.dir=1; e.glb.rotation.y=0; }
+      if(w2.state==='walk'){
+        var dz=w2.tz-e.m.position.z;
+        if(Math.abs(dz)<0.35){
+          w2.state='idle'; w2.idleT=1.5+Math.random()*3.5; npcWeights(e,false);
+        }else{
+          var dir=dz>0?1:-1;
+          e.m.position.z+=dir*w2.sp*dt;
+          e.glb.rotation.y=dir>0?0:Math.PI;
+          if(e.aWalk) e.aWalk.timeScale=w2.sp/1.35;
+        }
+      }else{
+        w2.idleT-=dt;
+        if(w2.idleT<=0){ w2.tz=npcTarget(e.m.position.z); w2.state='walk'; npcWeights(e,true); }
+      }
     }
   }catch(err){}
 }
@@ -1505,8 +1536,7 @@ function loopBody(ts){
   try{ if(typeof updateNpcs==='function') updateNpcs(dt); }catch(err){}
   try{
     if(typeof npcMixers!=='undefined'){
-      _npcTick=(typeof _npcTick==='number'?_npcTick:0)+1;
-      if(_npcTick%2===0){ for(var _i=0;_i<npcMixers.length;_i++) npcMixers[_i].update(dt*2); }
+      for(var _i=0;_i<npcMixers.length;_i++) npcMixers[_i].update(dt);
     }
   }catch(err){}
   try{
