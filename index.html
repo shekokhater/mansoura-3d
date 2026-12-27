@@ -429,7 +429,6 @@ function labanTexture(){
   const c=cv.getContext('2d');
   const bg=c.createLinearGradient(0,0,0,200); bg.addColorStop(0,'#0b1f6b'); bg.addColorStop(1,'#08134a');
   c.fillStyle=bg; c.fillRect(0,0,1024,200);
-  c.save(); c.translate(1024,0); c.scale(-1,1);
   c.strokeStyle='#8fd0ff'; c.lineWidth=5; c.strokeRect(7,7,1010,186);
   /* اللوجو */
   c.beginPath(); c.arc(112,100,60,0,Math.PI*2); c.fillStyle='#ffffff'; c.fill();
@@ -443,7 +442,6 @@ function labanTexture(){
   c.save(); c.shadowColor='#7fd0ff'; c.shadowBlur=20; c.fillStyle='#e6f4ff';
   c.font='700 46px Cairo, sans-serif'; c.fillText('٢٥٧٦١',880,86);
   c.font='600 26px Cairo, sans-serif'; c.fillStyle='#a8d6ff'; c.fillText('أصل الحاجة',880,142); c.restore();
-  c.restore();
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
 const traffic=[];
