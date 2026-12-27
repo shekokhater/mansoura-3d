@@ -1232,6 +1232,7 @@ const shoeWait=[], shoeList=[];
 function addShoes(root,tint,h){
   if(!SHOE_GLB){ shoeWait.push({root:root,tint:tint,h:h}); return; }
   try{
+    root.updateMatrixWorld(true);
     const feet=[];
     root.traverse(function(x){
       if(x.isBone){
