@@ -802,11 +802,14 @@ function buildStreet(){
     /* يافطة */
     const t=signTexture(p.name,p.neon,p.kind==='cafe'?'كافيه':(p.kind==='club'?'نادي رياضي':(p.kind==='juice'?'عصير':'محل')));
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w*0.66,8),1.9),new THREE.MeshBasicMaterial({map:t}));
-    sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; sign.scale.x=-1; g.add(sign);
+    sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; g.add(sign);
     /* يافطة بارزة */
     const bt2=signTexture(p.name,p.neon,'');
-    const blade=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.9),new THREE.MeshBasicMaterial({map:bt2,side:THREE.DoubleSide}));
-    blade.position.set(face-1.15,5.4,z+w*0.3); blade.rotation.y=0; g.add(blade);
+    const bladeMat=new THREE.MeshBasicMaterial({map:bt2});
+    const blade=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.9),bladeMat);
+    blade.position.set(face-1.15,5.4,z+w*0.3); g.add(blade);
+    const bladeB=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.9),bladeMat);
+    bladeB.position.set(face-1.15,5.4,z+w*0.3); bladeB.rotation.y=Math.PI; g.add(bladeB);
     const bladeArm=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.08,0.08),std({color:0x3f4550,metalness:0.5,roughness:0.5}));
     bladeArm.position.set(face-0.55,5.85,z+w*0.3); g.add(bladeArm);
     /* لمبة محل */
