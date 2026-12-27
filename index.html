@@ -812,12 +812,13 @@ function loopBody(ts){
 function camFollow(dt){
   const px=inTuk?tuk.position.x:player.position.x, pz=inTuk?tuk.position.z:player.position.z;
   if(inTuk) yaw=tuk.rotation.y;
-  const dist=S.inside?3.8:(inTuk?8.4:8.6), hgt=S.inside?2.5:(inTuk?4.8:3.7);
+  const dist=S.inside?3.8:(inTuk?7.0:8.6), hgt=S.inside?2.5:(inTuk?4.2:3.7);
   const tx=px-Math.sin(yaw)*dist, tz=pz-Math.cos(yaw)*dist;
   camera.position.x+=(tx-camera.position.x)*Math.min(1,dt*7);
   camera.position.z+=(tz-camera.position.z)*Math.min(1,dt*7);
   camera.position.y+=((hgt)-camera.position.y)*Math.min(1,dt*7);
-  camera.lookAt(px+(inTuk?Math.sin(yaw)*5:0),1.9,pz+(inTuk?Math.cos(yaw)*5:0));
+  if(!S.inside){ camera.position.x=Math.max(-7.4,Math.min(8.4,camera.position.x)); }
+  camera.lookAt(px+(inTuk?Math.sin(yaw)*3.5:0),1.7,pz+(inTuk?Math.cos(yaw)*3.5:0));
   renderer.render(scene3D,camera);
 }
 
