@@ -858,13 +858,14 @@ function buildStreet(){
 
   /* ---------- عربيات حقيقية (GLB من mint.gg، CC0) ---------- */
   const CAR_MODELS=[
-    {f:'realistic-modern-car',len:4.45,yaw:0},
-    {f:'black-city-taxi',len:4.6,yaw:0},
-    {f:'white-crossover-suv',len:4.65,yaw:0},
-    {f:'compact-cargo-van',len:4.95,yaw:0},
-    {f:'compact-pickup-truck',len:5.15,yaw:0},
-    {f:'egyptian-microbus',len:5.2,yaw:0},
-    {f:'cargo-lorry',len:6.4,yaw:0}
+    {f:'realistic-modern-car',len:4.45,yaw:Math.PI},
+    {f:'white-taxi-sedan',len:4.6,yaw:Math.PI},
+    {f:'black-sedan-car',len:4.6,yaw:Math.PI},
+    {f:'white-crossover-suv',len:4.65,yaw:Math.PI},
+    {f:'compact-cargo-van',len:4.95,yaw:Math.PI},
+    {f:'compact-pickup-truck',len:5.15,yaw:Math.PI},
+    {f:'egyptian-microbus',len:5.2,yaw:Math.PI},
+    {f:'cargo-lorry',len:6.4,yaw:Math.PI}
   ];
   const carProto={}, carSlots=[];
   const glLoader=new GLTFLoader(); glLoader.setMeshoptDecoder(MeshoptDecoder);
@@ -904,7 +905,7 @@ function buildStreet(){
     const cz=42+i*15, side=(i%2?1:-1);
     carSlot(side*(3.3+((i%3)*0.15)),cz,side>0?0:Math.PI,CAR_MODELS[(i*3+1)%CAR_MODELS.length].f,false,1,0);
   }
-  carSlot(3.35,27,Math.PI,'black-city-taxi',false,1,0);
+  carSlot(3.35,27,Math.PI,'black-sedan-car',false,1,0);
   carSlot(-3.4,30,0,'white-crossover-suv',false,1,0);
   for(let i=0;i<10;i++){
     const dir=(i%2)?1:-1;
