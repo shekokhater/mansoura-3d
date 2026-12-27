@@ -1075,7 +1075,7 @@ function buildTuk(){
       o.position.set(-c.x,-b2.min.y,-c.z);
       o.traverse(function(x){ if(x.isBone){ const k=String(x.name||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase(); bones[k]=x; bonesRest[k]=x.rotation.clone(); } });
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; } });
-      const wrap=new THREE.Group(); wrap.rotation.y=Math.PI; wrap.add(o);
+      const wrap=new THREE.Group(); wrap.rotation.y=0; wrap.add(o);
       while(tuk.children.length) tuk.remove(tuk.children[0]);
       tukWheels=[];
       tuk.add(wrap);
@@ -1190,7 +1190,7 @@ function resetPose(){
 function seatPlayerInTuk(){
   try{
     tuk.add(player);
-    player.position.set(0,-0.16,0.10);
+    player.position.set(0,-0.16,-0.10);
     player.rotation.set(0,0,0);
     player.scale.setScalar(0.84);
     player.visible=true;
