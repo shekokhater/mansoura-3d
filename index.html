@@ -1099,7 +1099,7 @@ function buildPlayer(){
   player.position.set(S.x,0,S.z);
   loadPlayerModel();
 }
-let playerMixer=null,playerWalk=null,playerIdle=null;
+let playerMixer=null,playerWalk=null,playerIdle=null,playerSit=null,playerSitClip=null;
 let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
@@ -1153,6 +1153,7 @@ function loadPlayerModel(){
           if(!idle&&n.indexOf('idle')===0) idle=c;
           if(!walk&&n.indexOf('walk')===0) walk=c;
         });
+        gl.animations.forEach(function(c){ if(!playerSitClip&&/^sit/i.test(c.name||'')) playerSitClip=c; });
         playerWalk=walk?playerMixer.clipAction(walk):null;
         playerIdle=idle?playerMixer.clipAction(idle):null;
         if(playerWalk&&playerIdle){ playerWalk.play(); playerIdle.play(); playerIdle.setEffectiveWeight(1); playerWalk.setEffectiveWeight(0); }
@@ -1160,6 +1161,41 @@ function loadPlayerModel(){
       }
     }catch(err){}
   }, undefined, function(){});
+}
+
+/* ---------- الجلوس في التوك توك ---------- */
+function playerSitPose(on){
+  try{
+    if(!playerMixer) return;
+    if(on){
+      if(playerSitClip&&!playerSit){ playerSit=playerMixer.clipAction(playerSitClip); playerSit.setLoop(THREE.LoopOnce,1); playerSit.clampWhenFinished=true; }
+      if(playerWalk) playerWalk.setEffectiveWeight(0);
+      if(playerIdle) playerIdle.setEffectiveWeight(0);
+      if(playerSit){ playerSit.reset(); playerSit.setEffectiveWeight(1); playerSit.play(); }
+    }else{
+      if(playerSit){ playerSit.stop(); playerSit.setEffectiveWeight(0); }
+      if(playerIdle){ playerIdle.setEffectiveWeight(1); }
+      if(playerWalk){ playerWalk.setEffectiveWeight(0); }
+    }
+  }catch(err){}
+}
+function seatPlayerInTuk(){
+  try{
+    tuk.add(player);
+    player.position.set(0,0.10,0.16);
+    player.rotation.set(0,0,0);
+    player.visible=true;
+    playerSitPose(true);
+  }catch(err){}
+}
+function unseatPlayer(){
+  try{
+    street.add(player);
+    player.position.set(tuk.position.x+1.6,0,tuk.position.z);
+    player.rotation.set(0,0,0);
+    player.visible=true;
+    playerSitPose(false);
+  }catch(err){}
 }
 
 /* ---------- الناس ---------- */
@@ -1510,14 +1546,15 @@ function setControlMode(onFoot){
 
 function toggleTuk(){
   if(!inTuk){
-    inTuk=true; tukSpeed=0; player.visible=false;
+    inTuk=true; tukSpeed=0;
     yaw=tuk.rotation.y;
+    if(typeof seatPlayerInTuk==='function') seatPlayerInTuk();
     setObj('سوق التوك توك — وصّل ناس بأجرة');
     setControlMode(false);
     toast('ركبت <b>التوك توك</b>','pos');
   } else {
-    inTuk=false; tukSpeed=0; player.visible=true;
-    player.position.set(tuk.position.x+1.6,0,tuk.position.z);
+    inTuk=false; tukSpeed=0;
+    if(typeof unseatPlayer==='function') unseatPlayer();
     setObj('نزلت من التوك توك — امشي بالعصاية وارجع له لما تحب');
     setControlMode(true);
     toast('نزلت','');
@@ -1686,12 +1723,12 @@ function startGame(){
   document.getElementById('creator').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
   document.getElementById('stick').classList.add('hidden');
-  const dp=document.getElementById('drivePad'); if(dp) dp.classList.remove('hidden');
+  if(typeof setControlMode==='function') setControlMode(false);
   S.started=true;
   player.position.set(S.x,0,S.z);
   tuk.position.set(S.x+1.5,0,S.z+0.6); tuk.rotation.y=0;
   camera.position.set(S.x,3,S.z-5.6);
-  inTuk=true; tukSpeed=0; player.visible=false; yaw=tuk.rotation.y;
+  inTuk=true; tukSpeed=0; yaw=tuk.rotation.y; if(typeof seatPlayerInTuk==='function') seatPlayerInTuk();
   setObj('سوق التوك توك — وصّل ناس بأجرة');
   paintHud();
   S.flags.seenIntro=true;
