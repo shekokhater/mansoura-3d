@@ -1048,7 +1048,7 @@ function updateTraffic(dt){
   for(let i=0;i<traffic.length;i++){
     const c=traffic[i]; let sp=c.sp;
     const dz=(tuk.position.z-c.m.position.z)*c.dir;
-    if(Math.abs(tuk.position.x-c.m.position.x)<2.4&&dz>0&&dz<8) sp=0;
+    if(Math.abs(tuk.position.x-c.m.position.x)<2.6&&dz>0&&dz<14) sp=0;
     c.m.position.z+=c.dir*sp*dt;
     if(c.dir>0&&c.m.position.z>288) c.m.position.z=-14;
     if(c.dir<0&&c.m.position.z<-14) c.m.position.z=288;
