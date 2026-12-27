@@ -1072,6 +1072,7 @@ function buildTuk(){
       o.updateMatrixWorld(true);
       const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
       o.position.set(-c.x,-b2.min.y,-c.z);
+      o.traverse(function(x){ if(x.isBone){ const k=String(x.name||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase(); bones[k]=x; bonesRest[k]=x.rotation.clone(); } });
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; } });
       const wrap=new THREE.Group(); wrap.rotation.y=Math.PI; wrap.add(o);
       while(tuk.children.length) tuk.remove(tuk.children[0]);
@@ -1100,6 +1101,7 @@ function buildPlayer(){
   loadPlayerModel();
 }
 let playerMixer=null,playerWalk=null,playerIdle=null,playerSit=null,playerSitClip=null;
+let bones={},bonesRest={},playerModel=null;
 let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
@@ -1144,7 +1146,7 @@ function loadPlayerModel(){
       });
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
       try{ window.__mats=seen.join(' | '); lastEv=seen.join(',').slice(0,90); }catch(err){}
-      player.add(o);
+      player.add(o); playerModel=o;
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
         let idle=null,walk=null;
@@ -1164,28 +1166,35 @@ function loadPlayerModel(){
 }
 
 /* ---------- الجلوس في التوك توك ---------- */
-function playerSitPose(on){
+function bset(k,rx,ry,rz){ const b=bones[k]; if(!b) return; b.rotation.set(rx,ry,rz); }
+function poseDriving(){
   try{
-    if(!playerMixer) return;
-    if(on){
-      if(playerSitClip&&!playerSit){ playerSit=playerMixer.clipAction(playerSitClip); playerSit.setLoop(THREE.LoopOnce,1); playerSit.clampWhenFinished=true; }
-      if(playerWalk) playerWalk.setEffectiveWeight(0);
-      if(playerIdle) playerIdle.setEffectiveWeight(0);
-      if(playerSit){ playerSit.reset(); playerSit.setEffectiveWeight(1); playerSit.play(); }
-    }else{
-      if(playerSit){ playerSit.stop(); playerSit.setEffectiveWeight(0); }
-      if(playerIdle){ playerIdle.setEffectiveWeight(1); }
-      if(playerWalk){ playerWalk.setEffectiveWeight(0); }
-    }
+    /* رجلين: فخد للأمام، ركبة مطوية، رجل على أرضية التوك توك */
+    bset('upperlegl',-1.45,0,0.20); bset('lowerlegl',1.35,0,0);
+    bset('upperlegr',-1.45,0,-0.20); bset('lowerlegr',1.35,0,0);
+    bset('footl',0.18,0,0); bset('footr',0.18,0,0);
+    /* جسم مايل شوية لقدام */
+    bset('hips',0.06,0,0); bset('abdomen',0.10,0,0); bset('torso',0.10,0,0);
+    bset('neck',-0.06,0,0); bset('head',-0.04,0,0);
+    /* إيدين ماسكة المقود */
+    bset('shoulderl',0,0,0); bset('shoulderr',0,0,0);
+    bset('upperarml',-0.95,0,0.32); bset('lowerarml',-0.85,0,0);
+    bset('upperarmr',-0.95,0,-0.32); bset('lowerarmr',-0.85,0,0);
+    bset('fistl',0,0,0); bset('fistr',0,0,0);
   }catch(err){}
+}
+function resetPose(){
+  try{ Object.keys(bonesRest).forEach(function(k){ if(bones[k]) bones[k].rotation.copy(bonesRest[k]); }); }catch(err){}
 }
 function seatPlayerInTuk(){
   try{
     tuk.add(player);
-    player.position.set(0,0.10,0.16);
+    player.position.set(0,-0.16,0.10);
     player.rotation.set(0,0,0);
+    player.scale.setScalar(0.84);
     player.visible=true;
-    playerSitPose(true);
+    if(playerMixer) playerMixer.update(0);
+    poseDriving();
   }catch(err){}
 }
 function unseatPlayer(){
@@ -1193,7 +1202,9 @@ function unseatPlayer(){
     street.add(player);
     player.position.set(tuk.position.x+1.6,0,tuk.position.z);
     player.rotation.set(0,0,0);
+    player.scale.setScalar(1);
     player.visible=true;
+    resetPose();
     playerSitPose(false);
   }catch(err){}
 }
@@ -1393,7 +1404,7 @@ function loopBody(ts){
   const dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; T+=dt;
   try{ updateTraffic(dt); }catch(err){}
   try{
-    if(typeof playerMixer!=='undefined'&&playerMixer){
+    if(typeof playerMixer!=='undefined'&&playerMixer&&!(typeof inTuk!=='undefined'&&inTuk)){
       const mv=(typeof moving!=='undefined'&&moving);
       if(typeof playerWalk!=='undefined'&&playerWalk&&playerIdle){
         const k=Math.min(1,dt*8);
