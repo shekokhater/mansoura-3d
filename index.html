@@ -225,6 +225,9 @@ bdi{unicode-bidi:isolate}
 .dbtn::before{content:'';position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-52%,-50%);
   border-top:14px solid transparent;border-bottom:14px solid transparent;border-right:21px solid #16243f;filter:drop-shadow(0 1px 0 rgba(255,255,255,.85))}
 #btnR::before{border-right:0;border-left:21px solid #16243f;transform:translate(-48%,-50%)}
+#zoomPad{position:absolute;bottom:calc(var(--safe-b) + 200px);right:14px;z-index:27;display:flex;flex-direction:column;gap:8px}
+.zbtn{width:50px;height:50px;border-radius:50%;font-size:24px;font-weight:900;line-height:1;color:#1b2b4a;background:linear-gradient(180deg,#ffffff,#dbe6f5);border:2px solid #ffffff;box-shadow:0 6px 16px rgba(0,0,0,.28);touch-action:none;display:flex;align-items:center;justify-content:center}
+.zbtn:active{transform:scale(.93);background:linear-gradient(180deg,#ffe9a8,#f3cf78)}
 #horn{position:absolute;bottom:calc(var(--safe-b) + 104px);right:18px;z-index:27}
 #drivePad .pair{display:flex;gap:12px;align-items:center}
 .dbtn{width:84px;height:84px;border-radius:50%;font-size:30px;font-weight:900;color:#1b2b4a;background:linear-gradient(180deg,#ffffff,#dbe6f5);border:2px solid #ffffff;box-shadow:0 8px 20px rgba(0,0,0,.28);touch-action:none}
@@ -245,6 +248,7 @@ body:has(#drivePad:not(.hidden)) .act{bottom:calc(var(--safe-b) + 112px);left:50
   <span class="pair"><button id="btnBrake" class="pedal brake">فرامل</button><button id="btnGas" class="pedal gas">بنزين</button></span>
 </div>
 <button id="horn" class="horn">كلاكس</button>
+<span id="zoomPad"><button id="zoomIn" class="zbtn">+</button><button id="zoomOut" class="zbtn">&minus;</button></span>
 <div id="driveHud"><span id="hudDMoney">0 ج</span><span id="hudDDist">0 م</span><span id="hudDPax">زباين 0/9</span><button id="hudMiss">المهمات</button></div>
 
 
@@ -1309,6 +1313,8 @@ let scene3D, yaw=0, tukSpeed=0, inTuk=false, keys={}, stick={on:false,dx:0,dy:0,
 const DRIVE_ONLY=true;
 let tukTicks=0;
 let btnSteer=0, btnGas=false, btnBrake=false;
+let camZoom=1.0;
+function setZoom(z){ camZoom=Math.max(0.45,Math.min(2.2,z)); }
 let elAct, elHint, dbgEl=null, dbgT=0, lastEv='-';
 function dbgEv(t){ lastEv=t; }
 function dbgErr(err){ if(dbgEl){ dbgEl.style.color='#ff6b6b'; dbgEl.textContent='ERR: '+((err&&err.message)||err); } }
@@ -1328,7 +1334,7 @@ function setup(){
   scene3D=street;
   elAct=document.getElementById('actBtn'); elHint=document.getElementById('hint'); dbgEl=document.getElementById('dbg');
   setInterval(function(){ if(!dbgEl||dbgEl.style.color==='rgb(255, 107, 107)')return; dbgEl.style.color='#7fa6d8';
-    dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' stk:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' tk:'+tukTicks+' spd:'+tukSpeed.toFixed(2)+' pos:'+tuk.position.x.toFixed(1)+','+tuk.position.z.toFixed(1)+' f:'+frames+' ev:'+lastEv;
+    dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' stk:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' tk:'+tukTicks+' spd:'+tukSpeed.toFixed(2)+' pos:'+tuk.position.x.toFixed(1)+','+tuk.position.z.toFixed(1)+' f:'+frames+' zm:'+camZoom.toFixed(2)+' ev:'+lastEv;
     const hm2=document.getElementById('hudDMoney'); if(hm2) hm2.innerHTML='<bdi>'+Math.round(S.money)+'</bdi> ج';
     const hd=document.getElementById('hudDDist'); if(hd) hd.innerHTML='<bdi>'+Math.round(tuk.position.z)+'</bdi> م';
     const hp=document.getElementById('hudDPax'); if(hp) hp.innerHTML='زباين <bdi>'+S.pax+'/9</bdi>';
@@ -1385,7 +1391,7 @@ function wireControls(){
   cv.addEventListener('pointerup',function(e){ if(drag&&drag.moved<12) tapWorld(e.clientX,e.clientY); drag=null; });
   cv.addEventListener('touchend',function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(drag&&drag.moved<14&&t) tapWorld(t.clientX,t.clientY); drag=null; });
 
-  addEventListener('keydown',function(e){ keys[e.key]=true; if(e.key===' '||e.key==='e'){ actFire(); e.preventDefault(); } });
+  addEventListener('keydown',function(e){ keys[e.key]=true; if(e.key===' '||e.key==='e'){ actFire(); e.preventDefault(); } if(e.key==='+'||e.key==='=') setZoom(camZoom+0.12); if(e.key==='-'||e.key==='_') setZoom(camZoom-0.12); });
   addEventListener('keyup',function(e){ keys[e.key]=false; });
 
   let actT=0;
@@ -1427,6 +1433,18 @@ function wireControls(){
     holdControl(el,function(){ btnSteer=v; dbgEv('steer'+v); },function(){ if(btnSteer===v) btnSteer=0; });
   }
   if(bL&&bR){ hold(bL,-1); hold(bR,1); }
+  const zIn=document.getElementById('zoomIn'), zOut=document.getElementById('zoomOut');
+  [[zIn,0.12],[zOut,-0.12]].forEach(function(pair){
+    const el2=pair[0], d=pair[1]; if(!el2) return;
+    ['pointerdown','touchstart'].forEach(function(t){
+      el2.addEventListener(t,function(e){ if(e.cancelable)e.preventDefault(); e.stopPropagation(); setZoom(camZoom+d); dbgEv('zoom'); },{passive:false});
+    });
+  });
+  cv.addEventListener('wheel',function(e){ e.preventDefault(); setZoom(camZoom*(1+e.deltaY*0.0012)); },{passive:false});
+  let pinch=0;
+  cv.addEventListener('touchstart',function(e){ if(e.touches.length===2){ pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); } },{passive:true});
+  cv.addEventListener('touchmove',function(e){ if(e.touches.length===2&&pinch>0){ const d2=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); if(d2>0){ setZoom(camZoom*(pinch/d2)); pinch=d2; dbgEv('pinch'); } } },{passive:true});
+  cv.addEventListener('touchend',function(e){ if(e.touches.length<2) pinch=0; },{passive:true});
   if(horn){ ['pointerdown','touchstart'].forEach(function(t){ horn.addEventListener(t,function(e){ if(e.cancelable)e.preventDefault(); dbgEv('horn'); try{ toast('بييب بييب!',''); }catch(err){} },{passive:false}); }); }
 
   const bGas=document.getElementById('btnGas'), bBrake=document.getElementById('btnBrake');
@@ -1546,7 +1564,7 @@ function loopBody(ts){
 function camFollow(dt){
   const px=inTuk?tuk.position.x:player.position.x, pz=inTuk?tuk.position.z:player.position.z;
   if(inTuk) yaw=tuk.rotation.y;
-  const dist=S.inside?3.8:(inTuk?8.0:8.6), hgt=S.inside?2.5:(inTuk?5.0:3.7);
+  const dist=(S.inside?3.8:(inTuk?8.0:8.6))*camZoom, hgt=(S.inside?2.5:(inTuk?5.0:3.7))*(0.55+0.45*camZoom);
   const tx=px-Math.sin(yaw)*dist, tz=pz-Math.cos(yaw)*dist;
   camera.position.x+=(tx-camera.position.x)*Math.min(1,dt*7);
   camera.position.z+=(tz-camera.position.z)*Math.min(1,dt*7);
