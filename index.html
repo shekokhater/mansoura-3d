@@ -711,7 +711,7 @@ function loadFacades(sceneGroup){
   });
 }
 function dressFacades(protos){
-  if(!protos.length) return;
+  if(!protos.length){ BLD_SLOTS.forEach(function(sl){ sl.box.visible=true; }); return; }
   BLD_SLOTS.forEach(function(sl,i){
     const proto=protos[i%protos.length];
     if(!proto){ return; }
@@ -781,10 +781,10 @@ function buildStreet(){
     const face=FX+4;                /* واجهة المبنى */
     /* العمارة نفسها: موديل حقيقي (GLB) بدل الصندوق — بيتحمّل تحت */
     const b=new THREE.Mesh(new THREE.BoxGeometry(8,h,w),[fm,fm,fm,fm,fm,fm]);
-    b.position.set(FX,h/2,z+w/2); b.castShadow=true; b.receiveShadow=true; b.visible=false; g.add(b);
+    b.position.set(FX,h/2,z+w/2); b.castShadow=true; b.receiveShadow=true; b.visible=false; b.name='fbBox'; g.add(b);
     BLD_SLOTS.push({box:b,parent:g,h:h,w:w,z:z+w/2,face:face,fallback:h});
     /* تكييفات على الواجهة */
-    for(let ai=0;ai<3;ai++) AC_SPOTS.push({x:face+0.55,y:4.2+ai*3.1+Math.random()*1.4,z:z+w*(0.25+0.25*ai),rot:Math.PI/2});
+    for(let ai=0;ai<3;ai++) AC_SPOTS.push({x:face+0.42,y:3.9+ai*3.0+Math.random()*0.9,z:z+w*(0.22+0.26*ai),rot:Math.PI/2});
     /* المحل الأرضي */
     const shop=new THREE.Mesh(new THREE.PlaneGeometry(w*0.96,3.1),std({map:tx('plaster',3,1),color:0xb9b1a0,roughness:0.9}));
     shop.position.set(face+0.02,1.55,z+w/2); shop.rotation.y=Math.PI/2; g.add(shop);
@@ -802,7 +802,7 @@ function buildStreet(){
     /* يافطة */
     const t=signTexture(p.name,p.neon,p.kind==='cafe'?'كافيه':(p.kind==='club'?'نادي رياضي':(p.kind==='juice'?'عصير':'محل')));
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w*0.66,8),1.9),new THREE.MeshBasicMaterial({map:t}));
-    sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; sign.scale.x=-1; g.add(sign);
+    sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; g.add(sign);
     /* يافطة بارزة */
     const bt2=signTexture(p.name,p.neon,'');
     const blade=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.9),new THREE.MeshBasicMaterial({map:bt2,side:THREE.DoubleSide}));
