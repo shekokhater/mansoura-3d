@@ -713,10 +713,10 @@ function buildStreet(){
 
   /* ---------- النيل ---------- */
   const water=new THREE.Mesh(new THREE.PlaneGeometry(120,340),std({color:0x3f7fa8,roughness:0.25,metalness:0.35}));
-  water.rotation.x=-Math.PI/2; water.position.set(60,-0.55,150); g.add(water);
+  water.rotation.x=-Math.PI/2; water.position.set(60,-0.55,150); water.name='phWater'; g.add(water);
   const wallMat=std({map:tx('concrete',6,40),roughness:0.9});
-  const wall=new THREE.Mesh(new THREE.BoxGeometry(0.55,1.2,330),wallMat); wall.position.set(9.7,0.6,150); wall.castShadow=true; wall.receiveShadow=true; g.add(wall);
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.1,330),std({color:0xe8dcb8,roughness:0.5,metalness:0.4})); rail.position.set(9.7,1.26,150); g.add(rail);
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(0.55,1.2,330),wallMat); wall.position.set(9.7,0.6,150); wall.name='phWall'; wall.castShadow=true; wall.receiveShadow=true; g.add(wall);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.1,330),std({color:0xe8dcb8,roughness:0.5,metalness:0.4})); rail.position.set(9.7,1.26,150); rail.name='phRail'; g.add(rail);
 
   /* ---------- العمارات ---------- */
   const FACM=[std({map:tx('brick',5,9),color:0xf0e2d0}),std({map:tx('plaster',4,7),color:0xf6f1e4}),std({map:tx('concrete',5,9),color:0xe8e6e0}),std({map:tx('brick',4,8),color:0xe7d2bb})];
@@ -1405,6 +1405,176 @@ function updateNpcs(dt){
   }catch(err){}
 }
 
+/* ===== المشاية السفلية — real corniche strip (Stage 1+2) =====
+   Replaces the placeholder water/wall/rail with a two-level promenade:
+   lower walk at water level, stone revetment, railing with warm string lights,
+   stairs up to the corniche road, jetty and moored boats.
+   All props are downloaded GLB models (see /downloads/CREDITS.md) - no primitives. */
+
+const MASH={proto:{},placed:0};
+const MASH_URLS={
+  palm :['https://static.poly.pizza/4c17decd-3087-4afe-9611-cfd92cca47cd.glb',9.5,'y'],
+  bench:['https://static.poly.pizza/1361c268-20f7-4e73-a931-ce434c6b503e.glb',0.95,'y'],
+  lamp :['https://static.poly.pizza/1a94c508-7715-4b69-ba7e-c095f250b7d1.glb',5.4,'y'],
+  bin  :['https://static.poly.pizza/2e578103-ce2b-4b31-af0b-af507a52ebc2.glb',0.95,'y'],
+  kiosk:['https://static.poly.pizza/14e6eba5-c5ad-4cc9-84fb-2c66bb80b5d7.glb',2.7,'y'],
+  boat :['https://static.poly.pizza/66ae3fa9-d6de-45dc-86c0-659786b865e1.glb',4.8,'z'],
+  boat2:['https://static.poly.pizza/815d44ae-7a75-4c23-9a7f-0d6c51cd54d5.glb',9.0,'z']
+};
+const MASH_QUEUE=[];
+
+function mashFit(o,target,dim){
+  const b=new THREE.Box3().setFromObject(o), s=new THREE.Vector3(); b.getSize(s);
+  const cur=dim==='z'?Math.max(s.x,s.z):s.y;
+  const k=target/Math.max(cur,0.0001);
+  o.scale.setScalar(k);
+  b.setFromObject(o);
+  o.position.y-=b.min.y;
+  return o;
+}
+function mashAdd(name,x,y,z,rotY,extra){
+  const slot=new THREE.Group();
+  slot.position.set(x,y,z); slot.rotation.y=rotY||0;
+  slot.userData.prop=name; slot.userData.extra=extra||0;
+  MASH_QUEUE.push(slot);
+  return slot;
+}
+function mashLoad(parent){
+  const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+  let left=Object.keys(MASH_URLS).length;
+  Object.keys(MASH_URLS).forEach(function(k){
+    const v=MASH_URLS[k];
+    ld.load(v[0],function(gl){
+      const root=gl.scene;
+      root.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true;
+        if(o.material){ o.material.side=THREE.FrontSide; } } });
+      MASH.proto[k]={root:root,target:v[1],dim:v[2]};
+      if(--left===0) mashDress(parent);
+    },undefined,function(){ if(--left===0) mashDress(parent); });
+  });
+}
+function mashDress(parent){
+  MASH_QUEUE.forEach(function(slot){
+    const p=MASH.proto[slot.userData.prop];
+    if(!p){ return; }
+    const c=p.root.clone(true);
+    mashFit(c,p.target,p.dim);
+    c.rotation.y=slot.userData.extra||0;
+    slot.add(c);
+  });
+  MASH.placed=MASH_QUEUE.length;
+}
+
+/* ---- water surface texture (glitter) ---- */
+function mashGlitterTex(){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const x=c.getContext('2d');
+  x.fillStyle='#000'; x.fillRect(0,0,128,128);
+  for(let i=0;i<520;i++){
+    const a=Math.random()*0.5+0.12, r=Math.random()*1.7+0.4;
+    x.fillStyle='rgba(255,236,190,'+a.toFixed(3)+')';
+    x.beginPath(); x.ellipse(Math.random()*128,Math.random()*128,r*2.6,r*0.55,0,0,6.283); x.fill();
+  }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(26,44);
+  return t;
+}
+
+function buildMashaya(){
+  const G=new THREE.Group(); G.name='mashaya'; street.add(G);
+  ['phWater','phWall','phRail'].forEach(function(n){ const o=street.getObjectByName(n); if(o&&o.parent) o.parent.remove(o); });
+
+  const Z0=-14, LEN=358, ZC=Z0+LEN/2;
+  const LOW=-3.45;              /* lower promenade level */
+  const WAT=-4.35;              /* water surface */
+  const XR=9.55;                /* road-side parapet */
+  const XW=18.30;               /* water-side railing */
+
+  /* ---- lower promenade paving ---- */
+  const pave=new THREE.Mesh(new THREE.PlaneGeometry(XW-XR-0.5,LEN),std({map:tx('paving',9,150),color:0xcfc7b6,roughness:0.96}));
+  pave.rotation.x=-Math.PI/2; pave.position.set((XR+XW)/2,LOW,ZC); pave.receiveShadow=true; G.add(pave);
+
+  /* ---- stone revetment: face of the upper road embankment ---- */
+  const stone=std({map:tx('concrete',5,70),color:0xc9c0a8,roughness:0.94});
+  const face=new THREE.Mesh(new THREE.BoxGeometry(0.7,3.5,LEN),stone);
+  face.position.set(XR-0.35,LOW+1.75,ZC); face.castShadow=true; face.receiveShadow=true; G.add(face);
+  /* road-side parapet on top of the embankment */
+  const parap=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.0,LEN),stone);
+  parap.position.set(XR,0.5,ZC); parap.castShadow=true; parap.receiveShadow=true; G.add(parap);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.12,LEN),std({color:0xe9e0c8,roughness:0.85}));
+  cap.position.set(XR,1.06,ZC); G.add(cap);
+
+  /* ---- stairs from the road down to the promenade ---- */
+  const stepMat=std({map:tx('concrete',2,2),color:0xd2c9b2,roughness:0.93});
+  [46,168,286].forEach(function(sz){
+    for(let i=0;i<8;i++){
+      const st=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.44,0.62),stepMat);
+      st.position.set(XR+1.35+i*0.62,LOW+0.22+i*0.44,sz); st.castShadow=true; st.receiveShadow=true; G.add(st);
+    }
+    const rail2=new THREE.Mesh(new THREE.BoxGeometry(5.2,0.07,0.07),std({color:0x2b2b2b,metalness:0.5,roughness:0.5}));
+    rail2.position.set(XR+3.1,0.9,sz-1.5); rail2.rotation.z=0.62; G.add(rail2);
+    const rail3=rail2.clone(); rail3.position.z=sz+1.5; G.add(rail3);
+  });
+
+  /* ---- water-side railing (posts + rails + string lights) ---- */
+  const postMat=std({color:0x22303a,metalness:0.55,roughness:0.55});
+  const nPost=Math.floor(LEN/2.5)+1;
+  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(0.075,1.06,0.075),postMat,nPost);
+  const m4=new THREE.Matrix4();
+  for(let i=0;i<nPost;i++){ m4.makeTranslation(XW,LOW+0.53,Z0+i*2.5); posts.setMatrixAt(i,m4); }
+  posts.instanceMatrix.needsUpdate=true; posts.castShadow=true; G.add(posts);
+  [[1.02,0.10],[0.72,0.05],[0.42,0.05]].forEach(function(r){
+    const b=new THREE.Mesh(new THREE.BoxGeometry(r[1],r[1],LEN),postMat);
+    b.position.set(XW,LOW+r[0],ZC); G.add(b);
+  });
+  /* warm string lights hung along the top rail */
+  const nLight=Math.floor(LEN/1.15);
+  const glow=new THREE.InstancedMesh(new THREE.SphereGeometry(0.055,6,4),new THREE.MeshBasicMaterial({color:0xffcf87}),nLight);
+  for(let i=0;i<nLight;i++){
+    const zz=Z0+i*1.15, sag=0.085*Math.abs(Math.sin(zz*1.7));
+    m4.makeTranslation(XW-0.06,LOW+1.02-sag,zz); glow.setMatrixAt(i,m4);
+  }
+  glow.instanceMatrix.needsUpdate=true; G.add(glow);
+  /* two cheap warm point lights on the promenade (phone budget) */
+  [70,230].forEach(function(lz){
+    const pl=new THREE.PointLight(0xffb066,1.5,34,2); pl.position.set(XW-3,LOW+2.4,lz); G.add(pl);
+  });
+
+  /* ---- the Nile ---- */
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(210,LEN+40),
+    new THREE.MeshStandardMaterial({color:0x123a33,roughness:0.12,metalness:0.62}));
+  water.rotation.x=-Math.PI/2; water.position.set(120,WAT,ZC); G.add(water);
+  const gt=mashGlitterTex();
+  const glitter=new THREE.Mesh(new THREE.PlaneGeometry(200,LEN+30),
+    new THREE.MeshBasicMaterial({map:gt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.5}));
+  glitter.rotation.x=-Math.PI/2; glitter.position.set(118,WAT+0.03,ZC);
+  glitter.onBeforeRender=function(){ gt.offset.y=(performance.now()*0.0000135)%1; gt.offset.x=(performance.now()*0.0000042)%1; };
+  G.add(glitter);
+
+  /* ---- jetty (wooden deck on piles) ---- */
+  const wood=std({map:tx('brick',6,3),color:0x8a6b45,roughness:0.95});
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.16,13),wood);
+  deck.position.set(XW+2.4,LOW-0.05,120); deck.castShadow=true; G.add(deck);
+  for(let i=0;i<6;i++){
+    [-1.9,1.9].forEach(function(dx){
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,3.6,7),std({color:0x5c4630,roughness:0.95}));
+      p.position.set(XW+2.4+dx,LOW-1.7,114.5+i*2.2); G.add(p);
+    });
+  }
+
+  /* ---- props: palms, benches, lamps, bins, kiosks, boats ---- */
+  const PALM_END=Z0+LEN-6;
+  for(let z=Z0+8;z<PALM_END;z+=17.5) G.add(mashAdd('palm',XW-1.35,LOW,z,Math.random()*6.28));
+  for(let z=Z0+16;z<PALM_END;z+=23)  G.add(mashAdd('bench',XW-2.55,LOW,z,-Math.PI/2));
+  for(let z=Z0+12;z<PALM_END;z+=27)  G.add(mashAdd('lamp',XW-3.9,LOW,z,0));
+  for(let z=Z0+30;z<PALM_END;z+=41)  G.add(mashAdd('bin',XW-3.2,LOW,z,0));
+  [72,214].forEach(function(kz){ G.add(mashAdd('kiosk',XR+2.5,LOW,kz,Math.PI/2)); });
+  [[24,108,0.35],[26.5,124,-0.2],[30,236,0.5],[22,262,-0.4]].forEach(function(b){
+    G.add(mashAdd(b[1]>200?'boat2':'boat',b[0],WAT+0.15,b[1],b[2]));
+  });
+
+  mashLoad(G);
+}
+
 /* ---------- الناس ---------- */
 const NPCS=[
   {id:'saber',name:'عم صابر',role:'صاحب 9BOX',x:-6.4,z:20.5,c:0xe9c777,lines:['قعد يا ابني. إنت محمود صح؟','أنا فاتح هنا من ٢٠٠٩. شوفت ناس كتير قعدوا مكانك.','الشغل عندي موجود، بس عايز إيد بتشتغل.']},
@@ -1453,6 +1623,7 @@ window.addEventListener('unhandledrejection',function(e){ dbgErr(e.reason); });
 
 function setup(){
   buildStreet();
+  buildMashaya();
   buildInterior();
   NPCS.forEach(function(n){ const m=npcMesh(n); street.add(m); npcMeshes.push({n:n,m:m}); });
   IN_NPCS.forEach(function(n){ const m=npcMesh(n); interior.add(m); inMeshes.push({n:n,m:m}); });
