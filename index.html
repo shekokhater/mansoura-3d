@@ -1148,7 +1148,7 @@ function loadPlayerModel(){
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
       try{ window.__mats=seen.join(' | '); lastEv=seen.join(',').slice(0,90); }catch(err){}
       player.add(o); playerModel=o;
-      addShoes(o,0x1b2a6b,1.92,false);
+      addShoes(o,0x1b2a6b,1.92);
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
         let idle=null,walk=null;
@@ -1212,8 +1212,8 @@ function unseatPlayer(){
 }
 
 /* ---------- الجزمة (موديل حقيقي متثبت على عضم الرجل) ---------- */
-let SHOE_GLB=null, SHOE_LEN=0.26;
-const shoeWait=[];
+let SHOE_GLB=null, SHOE_DIM=new THREE.Vector3(9.7,4.8,3.5);
+const shoeWait=[], shoeList=[];
 (function loadShoeProto(){
   try{
     const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
@@ -1222,15 +1222,15 @@ const shoeWait=[];
         SHOE_GLB=gl.scene;
         SHOE_GLB.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
         const b=new THREE.Box3().setFromObject(SHOE_GLB), s=new THREE.Vector3(); b.getSize(s);
-        SHOE_LEN=Math.max(s.x,s.z);
+        SHOE_DIM.set(Math.max(0.001,s.x),Math.max(0.001,s.y),Math.max(0.001,s.z));
         const q=shoeWait.splice(0);
         q.forEach(function(w){ try{ addShoes(w.root,w.tint,w.h,w.flip); }catch(e){} });
       }catch(e){}
     }, undefined, function(){});
   }catch(e){}
 })();
-function addShoes(root,tint,h,flip){
-  if(!SHOE_GLB){ shoeWait.push({root:root,tint:tint,h:h,flip:flip}); return; }
+function addShoes(root,tint,h){
+  if(!SHOE_GLB){ shoeWait.push({root:root,tint:tint,h:h}); return; }
   try{
     const feet=[];
     root.traverse(function(x){
@@ -1240,9 +1240,10 @@ function addShoes(root,tint,h,flip){
       }
     });
     if(!feet.length) return;
-    const target=(h||1.72)*0.152;
+    const H=(h||1.72);
+    const L=H*0.175, W=H*0.095, HT=H*0.068;
     const qChar=new THREE.Quaternion(); root.getWorldQuaternion(qChar);
-    const qYaw=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),(flip?1:-1)*Math.PI/2);
+    const qYaw=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2);
     feet.forEach(function(b){
       const inst=SHOE_GLB.clone(true);
       inst.traverse(function(x){
@@ -1254,18 +1255,32 @@ function addShoes(root,tint,h,flip){
         }
       });
       const ws=new THREE.Vector3(); b.getWorldScale(ws);
-      inst.scale.setScalar((target/Math.max(0.0001,SHOE_LEN))/Math.max(0.0001,Math.abs(ws.x)));
+      inst.scale.set(L/SHOE_DIM.x/Math.max(0.0001,Math.abs(ws.x)),
+                     HT/SHOE_DIM.y/Math.max(0.0001,Math.abs(ws.y)),
+                     W/SHOE_DIM.z/Math.max(0.0001,Math.abs(ws.z)));
       const qb=new THREE.Quaternion(); b.getWorldQuaternion(qb);
       inst.quaternion.copy(qb).invert().multiply(qChar).multiply(qYaw);
       b.add(inst);
       b.updateMatrixWorld(true);
       const wp=new THREE.Vector3(); b.getWorldPosition(wp);
-      const want=new THREE.Vector3(wp.x,0.015,wp.z);
-      want.add(new THREE.Vector3(0,0,1).applyQuaternion(qChar).multiplyScalar(0.035));
+      const want=new THREE.Vector3(wp.x,0.012,wp.z);
+      want.add(new THREE.Vector3(0,0,1).applyQuaternion(qChar).multiplyScalar(H*0.03));
       b.worldToLocal(want);
       inst.position.copy(want);
+      shoeList.push({b:b, inst:inst, root:root, qc:new THREE.Quaternion(), qb:new THREE.Quaternion(), qy:qYaw});
     });
   }catch(e){}
+}
+function updateShoes(){
+  for(var i=0;i<shoeList.length;i++){
+    var s=shoeList[i];
+    try{
+      if(!s.b.parent) continue;
+      s.root.getWorldQuaternion(s.qc);
+      s.b.getWorldQuaternion(s.qb);
+      s.inst.quaternion.copy(s.qb).invert().multiply(s.qc).multiply(s.qy);
+    }catch(e){}
+  }
 }
 const SHOE_TINTS=[0xf0f0f0,0x141414,0x6b4a2f,0x3a3a3a,0x8b1e1e,0x1c2a52,0xd8d8d8,0x2b2b2b];
 
@@ -1325,7 +1340,7 @@ function dressNpcs(){
         c.rotation.y=walking?0:Math.random()*Math.PI*2;
         entry.m.children.slice().forEach(function(ch){ if(ch.isMesh) ch.visible=false; });
         entry.m.add(c); entry.glb=c;
-        addShoes(c,SHOE_TINTS[k%SHOE_TINTS.length],1.72,false);
+        addShoes(c,SHOE_TINTS[k%SHOE_TINTS.length],1.72);
         if(!proto.idle&&!proto.walk){ c.visible=false; return; }
         const mx=new THREE.AnimationMixer(c);
         const aWalk=proto.walk?mx.clipAction(proto.walk):null;
@@ -1364,6 +1379,7 @@ function npcWeights(e,walking){
   }catch(err){}
 }
 function updateNpcs(dt){
+  try{ updateShoes(); }catch(e){}
   try{ window.__npc=(typeof npcMeshes!=='undefined')?npcMeshes:[]; window.__pl=(typeof player!=='undefined')?player:null; }catch(e){}
   try{
     for(var i=0;i<npcMeshes.length;i++){
@@ -1678,6 +1694,7 @@ function camFollow(dt){
   if(street.userData.sun){ const sn=street.userData.sun; sn.position.set(px-22,34,pz+18); sn.target.position.set(px,0,pz); sn.target.updateMatrixWorld(); }
   camera.lookAt(px+(inTuk?Math.sin(yaw)*4:0),2.0,pz+(inTuk?Math.cos(yaw)*4:0));
   if(skyDome){ skyDome.position.x=camera.position.x; skyDome.position.z=camera.position.z; }
+  try{ if(window.__photo){ var ph=window.__photo; camera.position.set(ph.x,ph.y,ph.z); camera.lookAt(ph.tx,ph.ty,ph.tz); } }catch(e){}
   renderer.render(scene3D,camera);
 }
 
