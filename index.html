@@ -636,6 +636,7 @@ function npcMesh(n){
 /* ---------- الحالة العامة ---------- */
 let scene3D, yaw=0, tukSpeed=0, inTuk=false, keys={}, stick={on:false,dx:0,dy:0,id:null}, nearest=null, T=0, last=0, walkPhase=0, moving=false;
 const DRIVE_ONLY=true;
+let tukTicks=0;
 let btnSteer=0;
 let elAct, elHint, dbgEl=null, dbgT=0, lastEv='-';
 function dbgEv(t){ lastEv=t; }
@@ -655,7 +656,7 @@ function setup(){
   scene3D=street;
   elAct=document.getElementById('actBtn'); elHint=document.getElementById('hint'); dbgEl=document.getElementById('dbg');
   setInterval(function(){ if(!dbgEl||dbgEl.style.color==='rgb(255, 107, 107)')return; dbgEl.style.color='#7fa6d8';
-    dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' stk:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' spd:'+tukSpeed.toFixed(1)+' pos:'+tuk.position.x.toFixed(1)+','+tuk.position.z.toFixed(1)+' f:'+frames+' ev:'+lastEv;
+    dbgEl.textContent='st'+(S.started?1:0)+' bsy'+(S.busy?1:0)+' tuk'+(inTuk?1:0)+' near:'+(nearest?nearest.type:'-')+' stk:'+stick.dx.toFixed(2)+','+stick.dy.toFixed(2)+' tk:'+tukTicks+' spd:'+tukSpeed.toFixed(2)+' pos:'+tuk.position.x.toFixed(1)+','+tuk.position.z.toFixed(1)+' f:'+frames+' ev:'+lastEv;
     const hm2=document.getElementById('hudMoney'); if(hm2) hm2.textContent=S.money+' ج';
     const hd=document.getElementById('hudDist'); if(hd) hd.textContent=Math.round(tuk.position.z)+' م';
     const hp=document.getElementById('hudPax'); if(hp) hp.textContent='زباين '+S.pax+'/9';
@@ -770,6 +771,7 @@ function loopBody(ts){
     const m=Math.hypot(ix,iy);
     moving=m>0.12;
     if(inTuk){
+      tukTicks++;
       let throttle=-iy; if(throttle<0.12) throttle=0.62;
       const steer=ix;
       tukSpeed += throttle*9*dt; tukSpeed*= (1-1.6*dt);
