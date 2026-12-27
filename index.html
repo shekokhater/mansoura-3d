@@ -1385,6 +1385,7 @@ function updateNpcs(dt){
   try{
     for(var i=0;i<npcMeshes.length;i++){
       var e=npcMeshes[i]; if(!e||!e.walk||!e.glb) continue;
+      e.m.position.y=(Math.abs(e.m.position.x)>4.45)?0.16:0;
       var w2=e.walk;
       if(w2.state==='walk'){
         var dz=w2.tz-e.m.position.z;
