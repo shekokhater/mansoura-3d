@@ -1211,7 +1211,8 @@ function unseatPlayer(){
 }
 
 /* ---------- ناس الشارع بموديلات حقيقية ---------- */
-const NPC_FILES=['models/people/npc1.glb','models/people/npc2.glb','models/people/npc3.glb','models/people/npc4.glb'];
+const NPC_FILES=[];
+for(let _ni=1;_ni<=20;_ni++) NPC_FILES.push('models/people/n'+('0'+_ni).slice(-2)+'.glb');
 const npcProtos=[], npcMixers=[];
 function fitHuman(o,target){
   let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
@@ -1249,7 +1250,7 @@ function dressNpcs(){
     let k=0;
     lists.forEach(function(list){
       list.forEach(function(entry){
-        const idx=k++%Math.max(1,npcProtos.length);
+        const idx=k++%Math.max(1,NPC_FILES.length);
         const proto=npcProtos[idx]; if(!proto||!proto.scene) return;
         if(entry.glb) return;
         const c=skClone(proto.scene);
@@ -1284,6 +1285,10 @@ const IN_NPCS=[
   {id:'guest1',name:'زبون',role:'قاعد',x:-3.4,z:0,c:0x262833,lines:['أنا بجي هنا كل يوم بعد الشغل.','المكان ده أحسن من البيت.','النت هنا ضعيف بس القهوة حلوة.']},
   {id:'guest2',name:'زبونة',role:'قاعدة',x:3.6,z:3,c:0xff5f9e,lines:['أنا بذاكر هنا. هادي.','الويتر بيعرف طلبي من غير ما أقول.','بعد ساعة لازم أمشي.']}
 ];
+const CROWD_Z=[108,118,130,142,154,166,178,190,202,214,226,238,250,262];
+CROWD_Z.forEach(function(z,i){
+  NPCS.push({id:'crowd'+i,name:'',role:'',x:(i%2?5.6+((i*7)%10)/10:-5.7-((i*5)%9)/10),z:z,c:0x8899aa,lines:[]});
+});
 const npcMeshes=[], inMeshes=[];
 function npcMesh(n){
   const g=new THREE.Group();
