@@ -770,7 +770,8 @@ function loopBody(ts){
     const m=Math.hypot(ix,iy);
     moving=m>0.12;
     if(inTuk){
-      const throttle=-iy, steer=ix;
+      let throttle=-iy; if(throttle<0.12) throttle=0.62;
+      const steer=ix;
       tukSpeed += throttle*9*dt; tukSpeed*= (1-1.6*dt);
       tukSpeed=Math.max(-4,Math.min(13,tukSpeed));
       tuk.rotation.y -= steer*1.7*dt*Math.min(1,Math.abs(tukSpeed)/3+0.25)*(tukSpeed>=0?1:-1);
