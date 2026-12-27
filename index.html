@@ -1413,7 +1413,7 @@ function updateNpcs(dt){
 
 const MASH={proto:{},placed:0};
 const MASH_URLS={
-  palm :['https://static.poly.pizza/4c17decd-3087-4afe-9611-cfd92cca47cd.glb',9.5,'y'],
+  palm :['https://static.poly.pizza/4c17decd-3087-4afe-9611-cfd92cca47cd.glb',6.6,'y'],
   bench:['https://static.poly.pizza/1361c268-20f7-4e73-a931-ce434c6b503e.glb',0.95,'y'],
   lamp :['https://static.poly.pizza/1a94c508-7715-4b69-ba7e-c095f250b7d1.glb',5.4,'y'],
   bin  :['https://static.poly.pizza/2e578103-ce2b-4b31-af0b-af507a52ebc2.glb',0.95,'y'],
@@ -1563,7 +1563,7 @@ function buildMashaya(){
 
   /* ---- props: palms, benches, lamps, bins, kiosks, boats ---- */
   const PALM_END=Z0+LEN-6;
-  for(let z=Z0+8;z<PALM_END;z+=17.5) G.add(mashAdd('palm',XW-1.35,LOW,z,Math.random()*6.28));
+  for(let z=Z0+8;z<PALM_END;z+=15) G.add(mashAdd('palm',XW-0.75,LOW,z,Math.random()*6.28));
   for(let z=Z0+16;z<PALM_END;z+=23)  G.add(mashAdd('bench',XW-2.55,LOW,z,-Math.PI/2));
   for(let z=Z0+12;z<PALM_END;z+=27)  G.add(mashAdd('lamp',XW-3.9,LOW,z,0));
   for(let z=Z0+30;z<PALM_END;z+=41)  G.add(mashAdd('bin',XW-3.2,LOW,z,0));
