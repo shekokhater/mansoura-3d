@@ -650,7 +650,7 @@ function buildSky(){
 function signTexture(text,color,sub){
   const cv=document.createElement('canvas'); cv.width=512; cv.height=160;
   const c=cv.getContext('2d');
-  c.save(); c.translate(512,0); c.scale(-1,1);
+  c.save();
   c.fillStyle='#0d1016'; c.fillRect(0,0,512,160);
   c.strokeStyle=color; c.lineWidth=8; c.strokeRect(8,8,496,144);
   c.shadowColor=color; c.shadowBlur=18;
