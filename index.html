@@ -1099,7 +1099,7 @@ function buildPlayer(){
   player.position.set(S.x,0,S.z);
   loadPlayerModel();
 }
-let playerMixer=null;
+let playerMixer=null,playerWalk=null,playerIdle=null;
 let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
@@ -1127,12 +1127,32 @@ function loadPlayerModel(){
         const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
         o.position.set(-c.x,-b2.min.y,-c.z);
       }
-      o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
+      const PAL={Shirt:0xf3d21a,Pants:0x111a4b,Belt:0x0a8a3c,Skin:0xb9805a,Hair:0x1b1410,Face:0xb9805a};
+      o.traverse(function(x){
+        if(x.isMesh){
+          x.castShadow=true; x.frustumCulled=false;
+          const ms=Array.isArray(x.material)?x.material:[x.material];
+          ms.forEach(function(m){
+            if(!m) return;
+            const nm=String(m.name||'');
+            if(PAL[nm]!==undefined){ if(m.color) m.color.setHex(PAL[nm]); m.map=null; m.vertexColors=false; m.needsUpdate=true; }
+          });
+        }
+      });
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
       player.add(o);
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
-        const act=playerMixer.clipAction(gl.animations[0]); act.play();
+        let idle=null,walk=null;
+        gl.animations.forEach(function(c){
+          const n=(c.name||'').toLowerCase();
+          if(!idle&&n.indexOf('idle')===0) idle=c;
+          if(!walk&&n.indexOf('walk')===0) walk=c;
+        });
+        playerWalk=walk?playerMixer.clipAction(walk):null;
+        playerIdle=idle?playerMixer.clipAction(idle):null;
+        if(playerWalk&&playerIdle){ playerWalk.play(); playerIdle.play(); playerIdle.setEffectiveWeight(1); playerWalk.setEffectiveWeight(0); }
+        else{ const a=playerMixer.clipAction(gl.animations[0]); a.play(); }
       }
     }catch(err){}
   }, undefined, function(){});
@@ -1332,7 +1352,18 @@ function updateTraffic(dt){
 function loopBody(ts){
   const dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; T+=dt;
   try{ updateTraffic(dt); }catch(err){}
-  try{ if(typeof playerMixer!=='undefined'&&playerMixer){ playerMixer.update(dt); playerMixer.timeScale=(typeof moving!=='undefined'&&moving)?1.0:0.18; } }catch(err){}
+  try{
+    if(typeof playerMixer!=='undefined'&&playerMixer){
+      const mv=(typeof moving!=='undefined'&&moving);
+      if(typeof playerWalk!=='undefined'&&playerWalk&&playerIdle){
+        const k=Math.min(1,dt*8);
+        playerWalk.setEffectiveWeight(THREE.MathUtils.lerp(playerWalk.getEffectiveWeight(),mv?1:0,k));
+        playerIdle.setEffectiveWeight(THREE.MathUtils.lerp(playerIdle.getEffectiveWeight(),mv?0:1,k));
+        playerWalk.timeScale=mv?1.25:1;
+      }
+      playerMixer.update(dt);
+    }
+  }catch(err){}
   if(S.started&&!S.busy){
     let ix=0,iy=0;
     if(keys['ArrowLeft']||keys['a']||keys['A'])ix-=1;
