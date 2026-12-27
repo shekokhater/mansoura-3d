@@ -1,0 +1,15 @@
+{
+  "note": "Real GLB models for المشاية 3D. All downloaded from mint.gg free 3D models (CC0), optimized with gltf-transform (meshopt compression, 256px textures).",
+  "loader": "GLTFLoader + MeshoptDecoder from three@0.160.0 CDN",
+  "cars": [
+    {"file": "cars/realistic-modern-car.glb", "kind": "modern sedan", "length_m": 4.45},
+    {"file": "cars/white-taxi-sedan.glb", "kind": "white taxi sedan", "length_m": 4.6},
+    {"file": "cars/black-sedan-car.glb", "kind": "black sedan", "length_m": 4.6},
+    {"file": "cars/white-crossover-suv.glb", "kind": "crossover SUV", "length_m": 4.65},
+    {"file": "cars/compact-cargo-van.glb", "kind": "cargo van", "length_m": 4.95},
+    {"file": "cars/compact-pickup-truck.glb", "kind": "pickup", "length_m": 5.15},
+    {"file": "cars/egyptian-microbus.glb", "kind": "microbus", "length_m": 5.2},
+    {"file": "cars/cargo-lorry.glb", "kind": "lorry", "length_m": 6.4}
+  ],
+  "next": ["buildings", "shopfronts", "street props (benches, bins, traffic lights)", "palms/trees", "NPC characters", "player tuktuk"]
+}
