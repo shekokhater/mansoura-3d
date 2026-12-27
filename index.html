@@ -833,8 +833,8 @@ function buildStreet(){
     const c=carModel(CAR_COLS[(i*7+1)%CAR_COLS.length],kind,(i%3)*0.35);
     c.position.set(side*(3.3+((i%3)*0.15)),0,cz); c.rotation.y=side>0?0:Math.PI; g.add(c);
   }
-  const evoA=evoModel(); evoA.position.set(3.35,0,34); evoA.rotation.y=Math.PI; g.add(evoA);
-  const suvA=suvModel(); suvA.position.set(-3.4,0,48); suvA.rotation.y=0; g.add(suvA);
+  const evoA=evoModel(); evoA.position.set(3.35,0,27); evoA.rotation.y=Math.PI; g.add(evoA);
+  const suvA=suvModel(); suvA.position.set(-3.4,0,36); suvA.rotation.y=0; g.add(suvA);
   const evoB=evoModel(); evoB.position.set(-1.7,0,104); evoB.rotation.y=0; g.add(evoB);
   traffic.push({m:evoB,dir:1,sp:7.6,wheels:evoB.userData.wheels});
   const suvB=suvModel(); suvB.position.set(1.7,0,158); suvB.rotation.y=Math.PI; g.add(suvB);
