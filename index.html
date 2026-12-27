@@ -512,100 +512,128 @@ function carModel(col,kind,wear){
   g.userData.wheels=wheels;
   return g;
 }
+function bodyShape(fn,W,mat,bev){
+  const sh=new THREE.Shape(); fn(sh);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:W,bevelEnabled:true,bevelThickness:bev||0.03,bevelSize:bev||0.03,bevelSegments:2,curveSegments:10});
+  geo.translate(0,0,-W/2); geo.rotateY(-Math.PI/2); geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,mat); m.castShadow=true; m.receiveShadow=true; return m;
+}
+function pillar(g,w,a,b,x,mat){
+  const dz=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dz,dy);
+  const p=new THREE.Mesh(new THREE.BoxGeometry(w,len,0.055),mat);
+  p.position.set(x,(a[1]+b[1])/2,(a[0]+b[0])/2);
+  p.rotation.x=Math.atan2(dz,dy);
+  p.castShadow=true; g.add(p); return p;
+}
+function wheelSet(g,W,ax,r,rimMat,discMat,spokes,ringMat){
+  const out=[];
+  [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(function(q){
+    const wx=q[0]*(W/2-0.03), wz=q[1]*ax;
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.26,16),discMat); t.rotation.z=Math.PI/2; t.position.set(wx,r,wz); t.castShadow=true; g.add(t);
+    if(rimMat){
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(r*0.72,r*0.72,0.285,16),rimMat); rim.rotation.z=Math.PI/2; rim.position.set(wx,r,wz); g.add(rim);
+      for(let k=0;k<spokes;k++){
+        const sp=new THREE.Mesh(new THREE.BoxGeometry(0.3,r*0.62,r*0.11),rimMat);
+        sp.position.set(wx,r,wz); sp.rotation.x=k*Math.PI/spokes; g.add(sp);
+      }
+    }
+    if(ringMat){
+      const ring=new THREE.Mesh(new THREE.CylinderGeometry(r*0.7,r*0.7,0.04,16),ringMat); ring.rotation.z=Math.PI/2; ring.position.set(wx,r,wz); g.add(ring);
+    }
+    out.push(t);
+  });
+  return out;
+}
 function evoModel(){
   const g=new THREE.Group();
-  const paint=std({color:0x111216,roughness:0.22,metalness:0.6});
-  const glass=std({color:0x33404c,roughness:0.03,metalness:0.95});
+  const paint=std({color:0x111216,roughness:0.2,metalness:0.65});
+  const glass=std({color:0x2c3844,roughness:0.03,metalness:0.95});
   const dark=std({color:0x0c0d0f,roughness:0.9});
-  const white=std({color:0xf2f4f6,roughness:0.3,metalness:0.5});
-  const chrome=std({color:0xdcdfe3,roughness:0.1,metalness:0.98});
-  const lamp=std({color:0xf6f2df,roughness:0.3,emissive:0xfff0c8,emissiveIntensity:0.45});
+  const white=std({color:0xf2f4f6,roughness:0.28,metalness:0.55});
+  const chrome=std({color:0xdcdfe3,roughness:0.08,metalness:1.0});
+  const lamp=std({color:0xf6f2df,roughness:0.25,emissive:0xfff0c8,emissiveIntensity:0.5});
   const red=std({color:0x7d1411,roughness:0.45,emissive:0x380504});
-  const L=4.5,W=1.78;
-  function box(w,h,l,x,y,z,m){ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m); b.position.set(x,y,z); b.castShadow=true; g.add(b); return b; }
-  box(W*1.0,0.2,L*0.99,0,0.36,0,dark);
-  box(W,0.42,L,0,0.62,0,paint);
-  box(W*0.97,0.2,L*0.98,0,0.9,0,paint);
-  box(W*0.94,0.1,1.15,0,1.03,1.55,paint);
-  box(W*0.94,0.1,1.05,0,1.05,-1.65,paint);
-  box(W*0.9,0.06,0.5,0,1.09,2.05,paint);
-  box(W*0.84,0.5,2.3,0,1.33,-0.15,glass);
-  box(W*0.86,0.1,2.34,0,1.6,-0.15,paint);
-  box(W*0.885,0.035,2.34,0,1.09,-0.15,chrome);
-  box(W*0.875,0.03,2.36,0,1.56,-0.15,chrome);
-  [0.95,-0.15,-1.28].forEach(function(pz){
-    [-1,1].forEach(function(sx){ box(0.1,0.52,0.09,sx*W*0.42,1.33,pz,paint); });
-  });
-  [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(function(q){
-    box(0.17,0.34,1.32,q[0]*(W/2+0.035),0.66,q[1]*1.45,paint);
-  });
-  const wheels=[];
-  [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(function(q){
-    const wx=q[0]*(W/2-0.03), wz=q[1]*1.45;
-    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.26,14),dark); t.rotation.z=Math.PI/2; t.position.set(wx,0.36,wz); t.castShadow=true; g.add(t);
-    const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.265,0.265,0.28,14),white); rim.rotation.z=Math.PI/2; rim.position.set(wx,0.36,wz); g.add(rim);
-    for(let k=0;k<8;k++){
-      const sp=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.05,0.24),white);
-      sp.position.set(wx,0.36,wz); sp.rotation.x=k*Math.PI/8; g.add(sp);
-    }
-    wheels.push(t);
-  });
-  [-0.6,0.6].forEach(function(sx){ box(0.08,0.26,0.12,sx,1.28,-2.02,dark); });
-  box(W*0.92,0.06,0.42,0,1.44,-2.02,dark);
-  box(W*0.62,0.26,0.07,0,0.98,L/2-0.02,dark);
-  const st=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,0.05,10),chrome); st.rotation.x=Math.PI/2; st.position.set(0,0.98,L/2+0.02); g.add(st);
-  box(W*0.78,0.15,0.05,0,0.95,-L/2+0.02,red);
+  const W=1.8;
+  function body(sh){
+    sh.moveTo(-2.26,0.30); sh.lineTo(-2.24,0.84); sh.lineTo(-2.06,0.92);
+    sh.lineTo(-1.34,0.95); sh.lineTo(-1.20,0.99); sh.lineTo(0.86,0.99);
+    sh.lineTo(1.06,0.955); sh.lineTo(1.92,0.90); sh.lineTo(2.20,0.84);
+    sh.lineTo(2.26,0.58); sh.lineTo(2.18,0.30); sh.lineTo(1.90,0.30);
+    sh.absarc(1.45,0.30,0.45,0,Math.PI,false);
+    sh.lineTo(-1.00,0.30); sh.absarc(-1.45,0.30,0.45,0,Math.PI,false);
+    sh.lineTo(-2.26,0.30);
+  }
+  g.add(bodyShape(body,W,paint,0.035));
+  function cab(sh){ sh.moveTo(-1.38,0.97); sh.lineTo(-1.10,1.50); sh.lineTo(0.30,1.53); sh.lineTo(0.96,0.97); sh.lineTo(-1.38,0.97); }
+  const cabW=W*0.84;
+  g.add(bodyShape(cab,cabW,glass,0.02));
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(cabW+0.02,0.06,1.44),paint); roof.position.set(0,1.535,-0.40); roof.castShadow=true; g.add(roof);
   [-1,1].forEach(function(sx){
-    box(0.42,0.16,0.06,sx*(W/2-0.36),0.98,L/2-0.02,lamp);
-    box(0.16,0.08,0.1,sx*(W/2+0.07),1.26,0.62,paint);
-    box(0.05,0.14,0.9,sx*(W/2+0.005),0.72,-0.1,dark);
+    pillar(g,0.07,[0.96,0.97],[0.30,1.53],sx*(cabW/2),paint);
+    pillar(g,0.07,[-1.10,1.50],[-1.38,0.97],sx*(cabW/2),paint);
+    pillar(g,0.06,[-0.42,0.97],[-0.42,1.52],sx*(cabW/2),paint);
+    const mir=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.08,0.1),paint); mir.position.set(sx*(W/2+0.06),1.05,0.9); g.add(mir);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.5,0.03),dark); door.position.set(sx*(W/2+0.005),0.72,-0.3); g.add(door);
+    const handle=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.05,0.16),dark); handle.position.set(sx*(W/2+0.01),0.9,-0.35); g.add(handle);
   });
-  box(W*0.98,0.2,0.14,0,0.5,L/2-0.03,dark);
-  box(W*0.98,0.2,0.14,0,0.5,-L/2+0.03,dark);
-  g.userData.wheels=wheels;
+  const belt=new THREE.Mesh(new THREE.BoxGeometry(W+0.01,0.03,2.3),chrome); belt.position.set(0,0.985,-0.2); g.add(belt);
+  const grille=new THREE.Mesh(new THREE.BoxGeometry(W*0.6,0.2,0.05),dark); grille.position.set(0,0.78,2.245); g.add(grille);
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.04,10),chrome); st.rotation.x=Math.PI/2; st.position.set(0,0.78,2.27); g.add(st);
+  [-1,1].forEach(function(sx){
+    const hl=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.13,0.06),lamp); hl.position.set(sx*(W/2-0.34),0.80,2.24); g.add(hl);
+    const tl=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.13,0.05),red); tl.position.set(sx*(W/2-0.34),0.80,-2.24); g.add(tl);
+    const up=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.09,0.1),dark); up.position.set(sx*0.62,1.0,-1.98); g.add(up);
+  });
+  const wing=new THREE.Mesh(new THREE.BoxGeometry(W*0.82,0.05,0.32),paint); wing.position.set(0,1.05,-1.99); wing.castShadow=true; g.add(wing);
+  const bf=new THREE.Mesh(new THREE.BoxGeometry(W*0.97,0.16,0.12),dark); bf.position.set(0,0.44,2.2); g.add(bf);
+  const bb=bf.clone(); bb.position.z=-2.2; g.add(bb);
+  g.userData.wheels=wheelSet(g,W,1.45,0.36,white,dark,8,null);
   return g;
 }
 function suvModel(){
   const g=new THREE.Group();
-  const paint=std({color:0xc7cace,roughness:0.24,metalness:0.75});
-  const glass=std({color:0x1d252d,roughness:0.05,metalness:0.85});
+  const paint=std({color:0xc7cace,roughness:0.22,metalness:0.78});
+  const glass=std({color:0x232d36,roughness:0.03,metalness:0.95});
   const dark=std({color:0x141619,roughness:0.85});
-  const chrome=std({color:0xe2e6ea,roughness:0.08,metalness:1.0});
-  const lamp=std({color:0xeaf3ff,roughness:0.2,emissive:0xd6eaff,emissiveIntensity:0.6});
-  const red=std({color:0x8c1c1c,roughness:0.5,emissive:0x360404});
-  const L=4.7,W=1.95;
-  function box(w,h,l,x,y,z,m){ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m); b.position.set(x,y,z); b.castShadow=true; g.add(b); return b; }
-  box(W*1.0,0.26,L*0.99,0,0.42,0,dark);
-  box(W,0.6,L,0,0.78,0,paint);
-  box(W*0.98,0.2,L*0.97,0,1.14,0,paint);
-  box(W*0.95,0.12,1.35,0,1.27,1.55,paint);
-  box(W*0.86,0.6,2.6,0,1.6,-0.35,glass);
-  box(W*0.88,0.1,2.62,0,1.9,-0.35,paint);
-  [0.95,0.2,-0.55,-1.6].forEach(function(pz){
-    [-1,1].forEach(function(sx){ box(0.11,0.62,0.1,sx*W*0.42,1.6,pz,paint); });
-  });
-  [-0.62,0.62].forEach(function(sx){ box(0.07,0.07,2.1,sx,1.98,-0.4,dark); });
-  box(W*0.5,0.3,0.08,0,1.0,L/2-0.01,chrome);
-  for(let i=0;i<4;i++){ box(0.05,0.26,0.11,-W*0.18+i*(W*0.12),1.0,L/2+0.01,dark); }
-  box(W*0.87,0.03,2.62,0,1.29,-0.35,chrome);
-  const st=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.06,10),chrome); st.rotation.x=Math.PI/2; st.position.set(0,1.0,L/2+0.05); g.add(st);
-  const wheels=[];
-  [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(function(q){
-    const wx=q[0]*(W/2-0.04), wz=q[1]*1.42;
-    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.38,0.28,14),dark); t.rotation.z=Math.PI/2; t.position.set(wx,0.38,wz); t.castShadow=true; g.add(t);
-    const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.255,0.3,14),std({color:0x25272b,roughness:0.4,metalness:0.7})); rim.rotation.z=Math.PI/2; rim.position.set(wx,0.38,wz); g.add(rim);
-    const ring=new THREE.Mesh(new THREE.CylinderGeometry(0.265,0.265,0.04,14),chrome); ring.rotation.z=Math.PI/2; ring.position.set(wx,0.38,wz); g.add(ring);
-    wheels.push(t);
-  });
+  const chrome=std({color:0xe4e8ec,roughness:0.06,metalness:1.0});
+  const lamp=std({color:0xeaf3ff,roughness:0.15,emissive:0xd6eaff,emissiveIntensity:0.7});
+  const red=std({color:0x8c1c1c,roughness:0.45,emissive:0x360404});
+  const W=1.96;
+  function body(sh){
+    sh.moveTo(-2.36,0.36); sh.lineTo(-2.34,1.02); sh.lineTo(-2.28,1.20);
+    sh.lineTo(-1.60,1.25); sh.lineTo(0.70,1.25); sh.lineTo(0.96,1.23);
+    sh.quadraticCurveTo(1.55,1.19,2.04,1.09); sh.lineTo(2.30,1.0);
+    sh.lineTo(2.36,0.70); sh.lineTo(2.26,0.36); sh.lineTo(1.86,0.36);
+    sh.absarc(1.42,0.36,0.44,0,Math.PI,false);
+    sh.lineTo(-0.98,0.36); sh.absarc(-1.42,0.36,0.44,0,Math.PI,false);
+    sh.lineTo(-2.36,0.36);
+  }
+  g.add(bodyShape(body,W,paint,0.035));
+  const clad=new THREE.Mesh(new THREE.BoxGeometry(W+0.02,0.24,4.3),dark); clad.position.set(0,0.42,0); g.add(clad);
+  function cab(sh){ sh.moveTo(-1.72,1.22); sh.lineTo(-1.58,1.84); sh.lineTo(0.26,1.88); sh.lineTo(0.94,1.22); sh.lineTo(-1.72,1.22); }
+  const cabW=W*0.86;
+  g.add(bodyShape(cab,cabW,glass,0.02));
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(cabW+0.02,0.06,1.9),paint); roof.position.set(0,1.885,-0.66); roof.castShadow=true; g.add(roof);
   [-1,1].forEach(function(sx){
-    box(0.36,0.14,0.07,sx*(W/2-0.34),1.22,L/2-0.01,lamp);
-    box(0.4,0.16,0.07,sx*(W/2-0.4),1.16,-L/2+0.01,red);
-    box(0.18,0.09,0.12,sx*(W/2+0.1),1.5,0.75,dark);
-    box(0.05,0.16,1.6,sx*(W/2+0.005),0.85,-0.2,dark);
+    pillar(g,0.075,[0.94,1.22],[0.26,1.88],sx*(cabW/2),paint);
+    pillar(g,0.075,[-1.58,1.84],[-1.72,1.22],sx*(cabW/2),paint);
+    pillar(g,0.06,[-0.5,1.22],[-0.5,1.87],sx*(cabW/2),paint);
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,1.8),dark); rail.position.set(sx*0.66,1.95,-0.66); g.add(rail);
+    const mir=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.09,0.11),dark); mir.position.set(sx*(W/2+0.07),1.28,0.82); g.add(mir);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.55,0.03),dark); door.position.set(sx*(W/2+0.005),0.86,-0.25); g.add(door);
+    const handle=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.05,0.18),dark); handle.position.set(sx*(W/2+0.01),1.1,-0.3); g.add(handle);
   });
-  box(W*0.99,0.24,0.16,0,0.62,L/2-0.03,dark);
-  box(W*0.99,0.24,0.16,0,0.62,-L/2+0.03,dark);
-  g.userData.wheels=wheels;
+  const gl=new THREE.Mesh(new THREE.BoxGeometry(W*0.56,0.26,0.06),dark); gl.position.set(0,1.0,2.31); g.add(gl);
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(W*0.6,0.3,0.04),chrome); fr.position.set(0,1.0,2.33); g.add(fr);
+  for(let i=0;i<4;i++){ const bar=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.24,0.05),dark); bar.position.set(-W*0.18+i*(W*0.12),1.0,2.35); g.add(bar); }
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.05,12),chrome); st.rotation.x=Math.PI/2; st.position.set(0,1.0,2.36); g.add(st);
+  [-1,1].forEach(function(sx){
+    const hl=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.11,0.05),lamp); hl.position.set(sx*(W/2-0.34),1.06,2.31); g.add(hl);
+    const tl=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.1,0.05),red); tl.position.set(sx*(W/2-0.34),1.06,-2.34); g.add(tl);
+  });
+  const bf=new THREE.Mesh(new THREE.BoxGeometry(W*0.98,0.2,0.12),dark); bf.position.set(0,0.52,2.3); g.add(bf);
+  const bb=bf.clone(); bb.position.z=-2.3; g.add(bb);
+  g.userData.wheels=wheelSet(g,W,1.42,0.38,null,dark,0,chrome);
   return g;
 }
 const CAR_KINDS=['sedan','sedan','hatch','hatch','van','microbus','pickup','lorry'];
@@ -834,7 +862,7 @@ function buildStreet(){
     c.position.set(side*(3.3+((i%3)*0.15)),0,cz); c.rotation.y=side>0?0:Math.PI; g.add(c);
   }
   const evoA=evoModel(); evoA.position.set(3.35,0,27); evoA.rotation.y=Math.PI; g.add(evoA);
-  const suvA=suvModel(); suvA.position.set(-3.4,0,36); suvA.rotation.y=0; g.add(suvA);
+  const suvA=suvModel(); suvA.position.set(-3.4,0,30); suvA.rotation.y=0; g.add(suvA);
   const evoB=evoModel(); evoB.position.set(-1.7,0,104); evoB.rotation.y=0; g.add(evoB);
   traffic.push({m:evoB,dir:1,sp:7.6,wheels:evoB.userData.wheels});
   const suvB=suvModel(); suvB.position.set(1.7,0,158); suvB.rotation.y=Math.PI; g.add(suvB);
