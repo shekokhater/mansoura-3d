@@ -1107,14 +1107,26 @@ function loadPlayerModel(){
   ld.load('models/people/player.glb', function(gl){
     try{
       const o=gl.scene;
-      function hOf(){ return new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y; }
-      let h=hOf();
-      if(h>0.001){ o.scale.multiplyScalar(1.78/h); o.updateMatrixWorld(true); }
-      h=hOf();
-      if(h>0.001){ o.scale.multiplyScalar(1.78/h); o.updateMatrixWorld(true); }
-      h=hOf();
-      const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
-      o.position.set(-c.x,-b2.min.y,-c.z);
+      let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
+      function bonesBox(){
+        if(!sk||!sk.skeleton||!sk.skeleton.bones.length) return null;
+        const mn=new THREE.Vector3(1e9,1e9,1e9), mx=new THREE.Vector3(-1e9,-1e9,-1e9), v=new THREE.Vector3();
+        sk.skeleton.bones.forEach(function(b){ b.getWorldPosition(v); mn.min(v); mx.max(v); });
+        return {mn:mn,mx:mx};
+      }
+      o.updateMatrixWorld(true);
+      let bb=bonesBox();
+      if(bb){
+        const hb=Math.max(0.0001,bb.mx.y-bb.mn.y);
+        o.scale.multiplyScalar(1.92/hb); o.updateMatrixWorld(true);
+        bb=bonesBox();
+      }
+      if(bb){
+        o.position.set(-(bb.mn.x+bb.mx.x)/2,-bb.mn.y+0.02,-(bb.mn.z+bb.mx.z)/2);
+      }else{
+        const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
+        o.position.set(-c.x,-b2.min.y,-c.z);
+      }
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
       player.add(o);
