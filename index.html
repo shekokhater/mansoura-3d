@@ -531,7 +531,7 @@ function buildStreet(){
     gfr.position.set(face-0.02,1.55,z+w*0.68); g.add(gfr);
     const ggl=new THREE.Mesh(new THREE.PlaneGeometry(gw-0.24,1.8),new THREE.MeshStandardMaterial({color:0xbfe0ee,emissive:0x8a7a52,emissiveIntensity:0.35,roughness:0.12,metalness:0.25}));
     ggl.position.set(face-0.09,1.55,z+w*0.68); ggl.rotation.y=Math.PI/2; g.add(ggl);
-    const shutter=new THREE.Mesh(new THREE.PlaneGeometry(w*0.74,2.5),std({color:0x6d7278,roughness:0.55,metalness:0.35}));
+    const shutter=new THREE.Mesh(new THREE.PlaneGeometry(w*0.46,2.3),std({color:0x9aa0a8,roughness:0.5,metalness:0.45}));
     shutter.position.set(face+0.05,1.25,z+w/2); shutter.rotation.y=Math.PI/2; g.add(shutter);
     /* مظلة مائلة */
     const aw=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.1,w*0.9),std({color:AWN[pi%AWN.length],roughness:0.85}));
@@ -540,6 +540,15 @@ function buildStreet(){
     const t=signTexture(p.name,p.neon,p.kind==='cafe'?'كافيه':(p.kind==='club'?'نادي رياضي':(p.kind==='juice'?'عصير':'محل')));
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w*0.66,8),1.9),new THREE.MeshBasicMaterial({map:t}));
     sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; sign.scale.x=-1; g.add(sign);
+    /* يافطة بارزة */
+    const bt2=signTexture(p.name,p.neon,'');
+    const blade=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.9),new THREE.MeshBasicMaterial({map:bt2,side:THREE.DoubleSide}));
+    blade.position.set(face-1.15,5.4,z+w*0.3); blade.rotation.y=0; g.add(blade);
+    const bladeArm=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.08,0.08),std({color:0x3f4550,metalness:0.5,roughness:0.5}));
+    bladeArm.position.set(face-0.55,5.85,z+w*0.3); g.add(bladeArm);
+    /* لمبة محل */
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,6),new THREE.MeshStandardMaterial({color:0xfff2cf,emissive:0xffd98a,emissiveIntensity:1.2}));
+    lamp.position.set(face-0.9,3.0,z+w*0.62); g.add(lamp);
     /* باب */
     const door=new THREE.Mesh(new THREE.PlaneGeometry(1.9,2.6),std({color:0x3a3128,roughness:0.7})); door.position.set(face+0.06,1.3,z+w*0.2); door.rotation.y=Math.PI/2; g.add(door);
     p.z=z; p.door={x:face+0.8,z:z+w/2};
@@ -613,6 +622,11 @@ function buildStreet(){
   for(let i=0;i<3;i++){ const kz=64+i*72;
     const k=new THREE.Mesh(new THREE.BoxGeometry(2.3,2.2,2.5),std({color:0x2f6f9a,roughness:0.6})); k.position.set(7.5,1.1,kz); k.castShadow=true; g.add(k);
     const kr=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.14,2.9),std({color:0xe6ddc9})); kr.position.set(7.5,2.25,kz); kr.castShadow=true; g.add(kr); }
+  for(let i=0;i<9;i++){ const tz=18+i*30;
+    const tr2=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,2.6,6),std({color:0x6f5334,roughness:0.95})); tr2.position.set(-5.0,1.3,tz); tr2.castShadow=true; g.add(tr2);
+    const cn=new THREE.Mesh(new THREE.SphereGeometry(1.15,8,6),std({color:0x4b7f3f,roughness:0.92})); cn.position.set(-5.0,3.0,tz); cn.scale.set(1,0.85,1); cn.castShadow=true; g.add(cn);
+    const cn2=new THREE.Mesh(new THREE.SphereGeometry(0.8,7,5),std({color:0x568c46,roughness:0.92})); cn2.position.set(-4.6,3.5,tz+0.5); cn2.castShadow=true; g.add(cn2);
+  }
   const benchMat=std({color:0x8a5a34,roughness:0.85}), metalMat=std({color:0x3f4550,roughness:0.5,metalness:0.5});
   for(let i=0;i<7;i++){ const bz=22+i*38;
     const seatB=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.08,1.8),benchMat); seatB.position.set(5.0,0.55,bz); seatB.castShadow=true; g.add(seatB);
