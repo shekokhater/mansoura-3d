@@ -1148,6 +1148,7 @@ function loadPlayerModel(){
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
       try{ window.__mats=seen.join(' | '); lastEv=seen.join(',').slice(0,90); }catch(err){}
       player.add(o); playerModel=o;
+      addShoes(o,0x1b2a6b,1.92,false);
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
         let idle=null,walk=null;
@@ -1210,6 +1211,64 @@ function unseatPlayer(){
   }catch(err){}
 }
 
+/* ---------- الجزمة (موديل حقيقي متثبت على عضم الرجل) ---------- */
+let SHOE_GLB=null, SHOE_LEN=0.26;
+const shoeWait=[];
+(function loadShoeProto(){
+  try{
+    const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+    ld.load('models/people/shoe.glb?v=1', function(gl){
+      try{
+        SHOE_GLB=gl.scene;
+        SHOE_GLB.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
+        const b=new THREE.Box3().setFromObject(SHOE_GLB), s=new THREE.Vector3(); b.getSize(s);
+        SHOE_LEN=Math.max(s.x,s.z);
+        const q=shoeWait.splice(0);
+        q.forEach(function(w){ try{ addShoes(w.root,w.tint,w.h,w.flip); }catch(e){} });
+      }catch(e){}
+    }, undefined, function(){});
+  }catch(e){}
+})();
+function addShoes(root,tint,h,flip){
+  if(!SHOE_GLB){ shoeWait.push({root:root,tint:tint,h:h,flip:flip}); return; }
+  try{
+    const feet=[];
+    root.traverse(function(x){
+      if(x.isBone){
+        const n=String(x.name||'').replace(/[^a-z]/gi,'').toLowerCase();
+        if(n==='footl'||n==='footr') feet.push(x);
+      }
+    });
+    if(!feet.length) return;
+    const target=(h||1.72)*0.152;
+    const qChar=new THREE.Quaternion(); root.getWorldQuaternion(qChar);
+    const qYaw=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),(flip?1:-1)*Math.PI/2);
+    feet.forEach(function(b){
+      const inst=SHOE_GLB.clone(true);
+      inst.traverse(function(x){
+        if(x.isMesh){
+          x.material=x.material.clone();
+          const c=x.material.color;
+          if(c&&(c.r*0.299+c.g*0.587+c.b*0.114)<0.25) c.setHex(tint);
+          x.material.needsUpdate=true;
+        }
+      });
+      const ws=new THREE.Vector3(); b.getWorldScale(ws);
+      inst.scale.setScalar((target/Math.max(0.0001,SHOE_LEN))/Math.max(0.0001,Math.abs(ws.x)));
+      const qb=new THREE.Quaternion(); b.getWorldQuaternion(qb);
+      inst.quaternion.copy(qb).invert().multiply(qChar).multiply(qYaw);
+      b.add(inst);
+      b.updateMatrixWorld(true);
+      const wp=new THREE.Vector3(); b.getWorldPosition(wp);
+      const want=new THREE.Vector3(wp.x,0.015,wp.z);
+      want.add(new THREE.Vector3(0,0,1).applyQuaternion(qChar).multiplyScalar(0.035));
+      b.worldToLocal(want);
+      inst.position.copy(want);
+    });
+  }catch(e){}
+}
+const SHOE_TINTS=[0xf0f0f0,0x141414,0x6b4a2f,0x3a3a3a,0x8b1e1e,0x1c2a52,0xd8d8d8,0x2b2b2b];
+
 /* ---------- ناس الشارع بموديلات حقيقية ---------- */
 const NPC_FILES=[];
 for(let _ni=1;_ni<=20;_ni++) NPC_FILES.push('models/people/n'+('0'+_ni).slice(-2)+'.glb');
@@ -1266,6 +1325,7 @@ function dressNpcs(){
         c.rotation.y=walking?0:Math.random()*Math.PI*2;
         entry.m.children.slice().forEach(function(ch){ if(ch.isMesh) ch.visible=false; });
         entry.m.add(c); entry.glb=c;
+        addShoes(c,SHOE_TINTS[k%SHOE_TINTS.length],1.72,false);
         if(!proto.idle&&!proto.walk){ c.visible=false; return; }
         const mx=new THREE.AnimationMixer(c);
         const aWalk=proto.walk?mx.clipAction(proto.walk):null;
