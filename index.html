@@ -1284,6 +1284,7 @@ function dressNpcs(){
 }
 
 function updateNpcs(dt){
+  try{ window.__npc=(typeof npcMeshes!=='undefined')?npcMeshes:[]; window.__pl=(typeof player!=='undefined')?player:null; }catch(e){}
   try{
     for(var i=0;i<npcMeshes.length;i++){
       var e=npcMeshes[i]; if(!e||!e.walk||!e.glb) continue;
