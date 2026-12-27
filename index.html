@@ -802,7 +802,7 @@ function buildStreet(){
     /* يافطة */
     const t=signTexture(p.name,p.neon,p.kind==='cafe'?'كافيه':(p.kind==='club'?'نادي رياضي':(p.kind==='juice'?'عصير':'محل')));
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w*0.66,8),1.9),new THREE.MeshBasicMaterial({map:t}));
-    sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; g.add(sign);
+    sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; sign.scale.x=-1; g.add(sign);
     /* يافطة بارزة */
     const bt2=signTexture(p.name,p.neon,'');
     const blade=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.9),new THREE.MeshBasicMaterial({map:bt2,side:THREE.DoubleSide}));
