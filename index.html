@@ -1097,6 +1097,28 @@ function buildPlayer(){
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.42,12),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35}));
   sh.rotation.x=-Math.PI/2; sh.position.y=0.01; player.add(sh);
   player.position.set(S.x,0,S.z);
+  loadPlayerModel();
+}
+let playerMixer=null;
+let playerLoaded=false;
+function loadPlayerModel(){
+  if(playerLoaded) return; playerLoaded=true;
+  const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+  ld.load('models/people/player.glb', function(gl){
+    try{
+      const o=gl.scene, b=new THREE.Box3().setFromObject(o), sz=new THREE.Vector3(); b.getSize(sz);
+      const k=1.78/Math.max(0.01,sz.y); o.scale.setScalar(k); o.updateMatrixWorld(true);
+      const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
+      o.position.set(-c.x,-b2.min.y,-c.z);
+      o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
+      [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
+      player.add(o);
+      if(gl.animations&&gl.animations.length){
+        playerMixer=new THREE.AnimationMixer(o);
+        const act=playerMixer.clipAction(gl.animations[0]); act.play();
+      }
+    }catch(err){}
+  }, undefined, function(){});
 }
 
 /* ---------- الناس ---------- */
@@ -1293,6 +1315,7 @@ function updateTraffic(dt){
 function loopBody(ts){
   const dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; T+=dt;
   try{ updateTraffic(dt); }catch(err){}
+  try{ if(typeof playerMixer!=='undefined'&&playerMixer){ playerMixer.update(dt); playerMixer.timeScale=(typeof moving!=='undefined'&&moving)?1.0:0.18; } }catch(err){}
   if(S.started&&!S.busy){
     let ix=0,iy=0;
     if(keys['ArrowLeft']||keys['a']||keys['A'])ix-=1;
