@@ -732,7 +732,7 @@ function buildStreet(){
   /* ---------- عربيات (موديل بعجل وكرسي وفوانيس) ---------- */
   const carCols=[0x8d9aa6,0xb5b0a6,0x6d7f8c,0xc9c2b4,0x9a6b5a,0x6b2f2f,0x2f4f6b];
   for(let i=0;i<16;i++){
-    const cz=24+i*17, side=(i%2?1:-1);
+    const cz=42+i*15, side=(i%2?1:-1);
     const kind=CAR_KINDS[(i*5+3)%CAR_KINDS.length];
     const c=carModel(CAR_COLS[(i*7+1)%CAR_COLS.length],kind,(i%3)*0.35);
     c.position.set(side*(3.3+((i%3)*0.15)),0,cz); c.rotation.y=side>0?0:Math.PI; g.add(c);
@@ -740,7 +740,7 @@ function buildStreet(){
   for(let i=0;i<10;i++){
     const dir=(i%2)?1:-1, kind=CAR_KINDS[(i*3+1)%CAR_KINDS.length];
     const c=carModel(CAR_COLS[(i*5+4)%CAR_COLS.length],kind,(i%4)*0.25);
-    c.position.set(dir>0?-1.7:1.7,0,22+i*27); c.rotation.y=dir>0?0:Math.PI; g.add(c);
+    c.position.set(dir>0?-1.7:1.7,0,58+i*26); c.rotation.y=dir>0?0:Math.PI; g.add(c);
     traffic.push({m:c,dir:dir,sp:5.2+i*0.5,wheels:c.userData.wheels});
   }
 
@@ -1098,7 +1098,7 @@ function updateTraffic(dt){
   for(let i=0;i<traffic.length;i++){
     const c=traffic[i]; let sp=c.sp;
     const gapZ=Math.abs(tuk.position.z-c.m.position.z), gapX=Math.abs(tuk.position.x-c.m.position.x);
-    if(gapX<2.8&&gapZ<15) sp=0;
+    if(gapX<2.8&&gapZ<11) sp=0;
     c.m.position.z+=c.dir*sp*dt;
     if(c.dir>0&&c.m.position.z>288) c.m.position.z=-14;
     if(c.dir<0&&c.m.position.z<-14) c.m.position.z=288;
