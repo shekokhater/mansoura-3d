@@ -447,6 +447,36 @@ function signTexture(text,color,sub){
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
 }
 
+
+function windowsOverlay(floors){
+  const W=256,H=512;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'); c.clearRect(0,0,W,H);
+  const top=40, usable=H-top-90;
+  const fh=usable/floors;
+  for(let f=0;f<floors;f++){
+    const y=top+f*fh;
+    c.fillStyle='rgba(0,0,0,.10)'; c.fillRect(0,y+fh-3,W,3);
+    const cols=4;
+    for(let i=0;i<cols;i++){
+      const x=16+i*((W-32)/cols)+6, ww=(W-32)/cols-22, hh=fh*0.55;
+      c.fillStyle='#cfc8b8'; c.fillRect(x-3,y+6,ww+6,hh+6);
+      const g=c.createLinearGradient(x,y,x+ww,y+hh);
+      g.addColorStop(0,'#2c3a46'); g.addColorStop(.5,'#4a6274'); g.addColorStop(1,'#22303a');
+      c.fillStyle=g; c.fillRect(x,y+9,ww,hh);
+      if(Math.random()<.45){ c.fillStyle='rgba(245,238,220,.75)'; c.fillRect(x+2,y+11,ww*0.4,hh-4); }
+      c.fillStyle='#b9b1a0'; c.fillRect(x-5,y+9+hh+3,ww+10,4);
+      if(Math.random()<.5){
+        c.fillStyle='rgba(210,205,192,.95)'; c.fillRect(x-6,y+9+hh+7,ww+12,10);
+        c.fillStyle='rgba(150,145,132,.85)';
+        for(let b=0;b<5;b++) c.fillRect(x-6+b*((ww+12)/5),y+9+hh+7,2,10);
+      }
+      if(Math.random()<.35){ c.fillStyle='#d8d3c6'; c.fillRect(x+ww-14,y+9+hh-12,12,9); c.fillStyle='#9aa3a8'; c.fillRect(x+ww-12,y+9+hh-10,8,5); }
+    }
+  }
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+}
+
 function buildStreet(){
   const g=new THREE.Group(); street.add(g);
   buildSky();
@@ -474,7 +504,7 @@ function buildStreet(){
   const rail=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.1,330),std({color:0xe8dcb8,roughness:0.5,metalness:0.4})); rail.position.set(9.7,1.26,150); g.add(rail);
 
   /* ---------- العمارات ---------- */
-  const FACM=[std({map:tx('brick',2,4)}),std({map:tx('plaster',2,3)}),std({map:tx('concrete',2,4)}),std({map:tx('brick',1.5,3)})];
+  const FACM=[std({map:tx('brick',5,9)}),std({map:tx('plaster',4,7)}),std({map:tx('concrete',5,9)}),std({map:tx('brick',4,8)})];
   const AWN=[0xc0392b,0x2e8b57,0x2f6f9a,0xd6a53a,0x8e44ad];
   const glassMat=std({color:0x93b8cf,roughness:0.15,metalness:0.55});
   let z=0;
@@ -482,44 +512,31 @@ function buildStreet(){
     const floors=p.kind==='gov'?7:(p.kind==='club'?4:5);
     const h=floors*3.15, w=p.w;
     const fm=FACM[pi%FACM.length];
+    const FX=-13.4;                 /* مركز المبنى */
+    const face=FX+4;                /* واجهة المبنى */
     const b=new THREE.Mesh(new THREE.BoxGeometry(8,h,w),[fm,fm,fm,fm,fm,fm]);
-    b.position.set(-12.4,h/2,z+w/2); b.castShadow=true; b.receiveShadow=true; g.add(b);
-    /* كورنيش + خزان مية + أطباق */
-    const cor=new THREE.Mesh(new THREE.BoxGeometry(8.5,0.4,w+0.5),std({color:0xe6ddc9,roughness:0.85})); cor.position.set(-12.4,h+0.15,z+w/2); cor.castShadow=true; g.add(cor);
-    for(let i=0;i<2;i++){ const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.0,8),std({color:0x2b2f36,roughness:0.6})); tk.position.set(-11.4+Math.random()*2,h+0.8,z+3+i*(w-6)); tk.castShadow=true; g.add(tk); }
-    /* شبابيك غاطسة + بلكونات */
-    const winGeo=new THREE.PlaneGeometry(1.15,1.45);
-    const frameGeo=new THREE.BoxGeometry(0.18,1.75,1.45);
-    for(let fl=0; fl<floors-1; fl++){
-      const y=3.6+fl*3.15;
-      for(let wz=1.6; wz<w-1.6; wz+=2.6){
-        const wm=new THREE.Mesh(winGeo,glassMat); wm.position.set(-8.38,y,z+wz); wm.rotation.y=Math.PI/2; g.add(wm);
-        const fr=new THREE.Mesh(frameGeo,std({color:0xd9d2c2,roughness:0.8})); fr.position.set(-8.34,y,z+wz); g.add(fr);
-        if(fl%2===0){
-          const bal=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.12,1.9),std({color:0xcfc7b6,roughness:0.85}));
-          bal.position.set(-8.0,y-0.85,z+wz); bal.castShadow=true; g.add(bal);
-          const railing=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.75,1.9),std({color:0xb9b1a0,roughness:0.7,metalness:0.3}));
-          railing.position.set(-7.6,y-0.45,z+wz); g.add(railing);
-        }
-      }
-    }
-    /* واجهة المحل */
-    const shop=new THREE.Mesh(new THREE.PlaneGeometry(w*0.94,3.0),std({map:tx('plaster',3,1),color:0xbfb6a6,roughness:0.9}));
-    shop.position.set(-8.36,1.5,z+w/2); shop.rotation.y=Math.PI/2; g.add(shop);
-    const shutter=new THREE.Mesh(new THREE.PlaneGeometry(w*0.72,2.4),std({color:0x2a2c31,roughness:0.7,metalness:0.25}));
-    shutter.position.set(-8.3,1.2,z+w/2); shutter.rotation.y=Math.PI/2; g.add(shutter);
-    /* مظلة */
-    const aw=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.14,w*0.92),std({color:AWN[pi%AWN.length],roughness:0.85}));
-    aw.position.set(-7.75,3.2,z+w/2); aw.castShadow=true; g.add(aw);
+    b.position.set(FX,h/2,z+w/2); b.castShadow=true; b.receiveShadow=true; g.add(b);
+    /* كورنيش وخزانات */
+    const cor=new THREE.Mesh(new THREE.BoxGeometry(8.5,0.4,w+0.5),std({color:0xe6ddc9,roughness:0.85})); cor.position.set(FX,h+0.15,z+w/2); cor.castShadow=true; g.add(cor);
+    for(let i=0;i<2;i++){ const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.0,8),std({color:0x2b2f36,roughness:0.6})); tk.position.set(FX-1+Math.random()*2,h+0.8,z+3+i*(w-6)); tk.castShadow=true; g.add(tk); }
+    /* طبقة الشبابيك */
+    const ov=new THREE.Mesh(new THREE.PlaneGeometry(w,h-3.2),new THREE.MeshStandardMaterial({map:windowsOverlay(floors),transparent:true,roughness:0.55,metalness:0.05}));
+    ov.position.set(face+0.03,3.2+(h-3.2)/2,z+w/2); ov.rotation.y=Math.PI/2; g.add(ov);
+    /* المحل الأرضي */
+    const shop=new THREE.Mesh(new THREE.PlaneGeometry(w*0.96,3.1),std({map:tx('plaster',3,1),color:0xc9c1b0,roughness:0.9}));
+    shop.position.set(face+0.02,1.55,z+w/2); shop.rotation.y=Math.PI/2; g.add(shop);
+    const shutter=new THREE.Mesh(new THREE.PlaneGeometry(w*0.74,2.5),std({color:0x30333a,roughness:0.65,metalness:0.3}));
+    shutter.position.set(face+0.05,1.25,z+w/2); shutter.rotation.y=Math.PI/2; g.add(shutter);
+    /* مظلة مائلة */
+    const aw=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.1,w*0.9),std({color:AWN[pi%AWN.length],roughness:0.85}));
+    aw.position.set(face-0.6,3.15,z+w/2); aw.rotation.z=0.18; aw.castShadow=true; g.add(aw);
     /* يافطة */
     const t=signTexture(p.name,p.neon,p.kind==='cafe'?'كافيه':(p.kind==='club'?'نادي رياضي':(p.kind==='juice'?'عصير':'محل')));
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w*0.66,8),2.0),new THREE.MeshBasicMaterial({map:t}));
-    sign.position.set(-8.28,4.3,z+w/2); sign.rotation.y=Math.PI/2; sign.scale.x=-1; g.add(sign);
-    const glow=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w*0.7,8.6),2.4),new THREE.MeshBasicMaterial({color:new THREE.Color(p.neon),transparent:true,opacity:0.18,blending:THREE.AdditiveBlending,depthWrite:false}));
-    glow.position.set(-8.2,4.3,z+w/2); glow.rotation.y=Math.PI/2; g.add(glow);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w*0.66,8),1.9),new THREE.MeshBasicMaterial({map:t}));
+    sign.position.set(face-0.05,4.35,z+w/2); sign.rotation.y=Math.PI/2; sign.scale.x=-1; g.add(sign);
     /* باب */
-    const door=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.5),std({color:0x3a3128,roughness:0.7})); door.position.set(-8.32,1.25,z+w*0.2); door.rotation.y=Math.PI/2; g.add(door);
-    p.z=z; p.door={x:-7.6,z:z+w/2};
+    const door=new THREE.Mesh(new THREE.PlaneGeometry(1.9,2.6),std({color:0x3a3128,roughness:0.7})); door.position.set(face+0.06,1.3,z+w*0.2); door.rotation.y=Math.PI/2; g.add(door);
+    p.z=z; p.door={x:face+0.8,z:z+w/2};
     z+=w+1.2;
   });
   /* عمارات خلفية */
