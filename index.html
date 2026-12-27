@@ -242,7 +242,7 @@ body:has(#drivePad:not(.hidden)) .act{bottom:calc(var(--safe-b) + 112px);left:50
 <div id="dbg"></div>
 <div id="drivePad">
   <span class="pair"><button id="btnL" class="dbtn">&#9664;</button><button id="btnR" class="dbtn">&#9654;</button></span>
-  <span class="pair"><button id="btnGas" class="pedal gas">بنزين</button><button id="btnBrake" class="pedal brake">فرامل</button></span>
+  <span class="pair"><button id="btnBrake" class="pedal brake">فرامل</button><button id="btnGas" class="pedal gas">بنزين</button></span>
 </div>
 <button id="horn" class="horn">كلاكس</button>
 <div id="driveHud"><span id="hudDMoney">0 ج</span><span id="hudDDist">0 م</span><span id="hudDPax">زباين 0/9</span><button id="hudMiss">المهمات</button></div>
@@ -1104,7 +1104,7 @@ let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/player.glb?v=2', function(gl){
+  ld.load('models/people/player.glb?v=3', function(gl){
     try{
       const o=gl.scene;
       let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
@@ -1127,7 +1127,7 @@ function loadPlayerModel(){
         const b2=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b2.getCenter(c);
         o.position.set(-c.x,-b2.min.y,-c.z);
       }
-      const PAL={Shirt:0xf3d21a,Pants:0x111a4b,Belt:0x0a8a3c,Skin:0xb9805a,Hair:0x1b1410,Face:0xb9805a};
+      const PAL={Shirt:0xf5d800,Pants:0x101a4a,Belt:0x009c3b,Skin:0xb9805a,Face:0xb9805a,Hair:0x1b1410};const seen=[];
       o.traverse(function(x){
         if(x.isMesh){
           x.castShadow=true; x.frustumCulled=false;
@@ -1135,11 +1135,15 @@ function loadPlayerModel(){
           ms.forEach(function(m){
             if(!m) return;
             const nm=String(m.name||'');
-            if(PAL[nm]!==undefined){ if(m.color) m.color.setHex(PAL[nm]); m.map=null; m.vertexColors=false; m.needsUpdate=true; }
+            seen.push(nm+':'+(m.color?'#'+m.color.getHexString():'-')+(m.map?':map':''));
+            let key=PAL[nm]!==undefined?nm:null;
+            if(!key&&Array.isArray(x.material)){ key=['Skin','Shirt','Pants','Belt','Face','Hair'][x.material.indexOf(m)]; }
+            if(key&&PAL[key]!==undefined){ if(m.color) m.color.setHex(PAL[key]); m.needsUpdate=true; }
           });
         }
       });
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
+      try{ window.__mats=seen.join(' | '); lastEv=seen.join(',').slice(0,90); }catch(err){}
       player.add(o);
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
@@ -1493,16 +1497,29 @@ function interact(){
   }
   openDialogue({who:p.name,role:'',text:'المكان ده مش بيشغّل حد. بس شكله حلو، مش كده؟',choices:[{t:'تمام',act:closeDialogue}]});
 }
+
+function setControlMode(onFoot){
+  try{
+    const dp=document.getElementById('drivePad'), hr=document.getElementById('horn'), stk=document.getElementById('stick');
+    if(dp) dp.classList.toggle('hidden',!!onFoot);
+    if(hr) hr.classList.toggle('hidden',!!onFoot);
+    if(stk) stk.classList.toggle('hidden',!onFoot);
+    if(onFoot){ stick.on=false; stick.dx=0; stick.dy=0; btnGas=false; btnBrake=false; btnSteer=0; }
+  }catch(err){}
+}
+
 function toggleTuk(){
   if(!inTuk){
     inTuk=true; tukSpeed=0; player.visible=false;
     yaw=tuk.rotation.y;
     setObj('سوق التوك توك — وصّل ناس بأجرة');
+    setControlMode(false);
     toast('ركبت <b>التوك توك</b>','pos');
   } else {
     inTuk=false; tukSpeed=0; player.visible=true;
     player.position.set(tuk.position.x+1.6,0,tuk.position.z);
-    setObj('نزلت من التوك توك');
+    setObj('نزلت من التوك توك — امشي بالعصاية وارجع له لما تحب');
+    setControlMode(true);
     toast('نزلت','');
   }
 }
