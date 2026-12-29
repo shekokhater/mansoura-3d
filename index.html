@@ -1715,26 +1715,7 @@ function loadPlayerModel(){
       }catch(e){ try{ window.__PSCALE='err '+String(e); }catch(_){} }
       /* ---------- تظبيط الشعر: نلم الفيرتكس الطالعة برا الجمجمة جوه ---------- */
       try{
-        if(sk){
-          o.updateMatrixWorld(true);
-          let hb=null; o.traverse(function(x){ if(!hb&&x.isBone&&String(x.name).replace(/[^a-z]/gi,'').toLowerCase()==='mixamorighead') hb=x; });
-          if(hb){
-            const C=new THREE.Vector3(); hb.getWorldPosition(C);
-            const bb=new THREE.Box3().setFromObject(o); const H=bb.max.y-bb.min.y;
-            const R=H*0.062, yCut=C.y-H*0.004;
-            const pos=sk.geometry.attributes.position; const v=new THREE.Vector3();
-            const inv=new THREE.Matrix4().copy(sk.matrixWorld).invert();
-            let moved=0;
-            for(let i=0;i<pos.count;i++){
-              v.fromBufferAttribute(pos,i).applyMatrix4(sk.matrixWorld);
-              if(v.y<yCut) continue;
-              const d=v.distanceTo(C);
-              if(d>R){ v.sub(C).multiplyScalar(R/d).add(C); v.applyMatrix4(inv); pos.setXYZ(i,v.x,v.y,v.z); moved++; }
-            }
-            if(moved){ pos.needsUpdate=true; }
-            window.__HAIRCLAMP=moved+'/'+pos.count+' R'+R.toFixed(2);
-          }
-        }
+        /* التلميم اتشال: الشعر الأصلي بشكله الكامل */
       }catch(e){ try{ window.__HAIRCLAMP='err '+String(e); }catch(_){} }
       try{ const inv=[]; o.traverse(function(x){ if(x.isMesh){ const gg=x.geometry; inv.push({n:x.name, v:gg&&gg.attributes.position?gg.attributes.position.count:0, sk:!!x.isSkinnedMesh, mat:(x.material&&x.material.name)||'', map:!!(x.material&&x.material.map)}); } }); window.__MESHES=JSON.stringify(inv); }catch(e){}
       /* ---------- اتجاه الشخصية: الموديل بيبص -Z واللعبة بتتقدم +Z ---------- */
@@ -4325,7 +4306,7 @@ function loopBody(ts){
         playerWalk.timeScale=THREE.MathUtils.clamp(spd/nd,0.55,2.0);
       }
       if(typeof playerMixer!=='undefined'&&playerMixer) playerMixer.update(dt);
-      if(window.__PHEAD){ try{ window.__PHEAD.rotation.x-=(window.__HEADFIX!==undefined?window.__HEADFIX:0.20); }catch(e){} }
+      /* تصحيح ميل الراس اتشال: كان بيمطط الوش */
       try{ window.__CLIPNOW=(typeof playerWalk!=='undefined'&&playerWalk)?playerWalk.getClip().name:'none'; }catch(_){}
     }
     if(window.LABAN_EAT_POSE) window.LABAN_EAT_POSE();
