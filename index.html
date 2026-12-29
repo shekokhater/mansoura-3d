@@ -1706,6 +1706,8 @@ function loadPlayerModel(){
         const h0=mx-mn; const target=parseFloat((location.search.match(/ptarget=([0-9.]+)/)||[])[1]||'2.83');
         let k=(h0>0.3)?(target/h0):1; k=Math.max(0.7,Math.min(2.0,k));
         o.scale.multiplyScalar(k);
+        const foot=mn*k;
+        if(foot>0.001&&foot<0.6){ o.position.y-=foot; window.__PFOOT=foot.toFixed(3); }
         window.__PSCALE='h0 '+h0.toFixed(3)+' k '+k.toFixed(3);
       }catch(e){ try{ window.__PSCALE='err '+String(e); }catch(_){} }
       try{ window.__CLIPLIST=(gl.animations||[]).map(function(c){return c.name;}).join('|'); }catch(e){}
