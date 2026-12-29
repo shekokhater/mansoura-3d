@@ -1713,6 +1713,53 @@ function loadPlayerModel(){
         if(foot>0.001&&foot<0.6){ o.position.y-=foot; window.__PFOOT=foot.toFixed(3); }
         window.__PSCALE='h0 '+h0.toFixed(3)+' k '+k.toFixed(3);
       }catch(e){ try{ window.__PSCALE='err '+String(e); }catch(_){} }
+      /* ---------- تظبيط الشعر: نلم الفيرتكس الطالعة برا الجمجمة جوه ---------- */
+      try{
+        if(sk){
+          o.updateMatrixWorld(true);
+          let hb=null; o.traverse(function(x){ if(!hb&&x.isBone&&String(x.name).replace(/[^a-z]/gi,'').toLowerCase()==='mixamorighead') hb=x; });
+          if(hb){
+            const C=new THREE.Vector3(); hb.getWorldPosition(C);
+            const bb=new THREE.Box3().setFromObject(o); const H=bb.max.y-bb.min.y;
+            const R=H*0.062, yCut=C.y-H*0.004;
+            const pos=sk.geometry.attributes.position; const v=new THREE.Vector3();
+            const inv=new THREE.Matrix4().copy(sk.matrixWorld).invert();
+            let moved=0;
+            for(let i=0;i<pos.count;i++){
+              v.fromBufferAttribute(pos,i).applyMatrix4(sk.matrixWorld);
+              if(v.y<yCut) continue;
+              const d=v.distanceTo(C);
+              if(d>R){ v.sub(C).multiplyScalar(R/d).add(C); v.applyMatrix4(inv); pos.setXYZ(i,v.x,v.y,v.z); moved++; }
+            }
+            if(moved){ pos.needsUpdate=true; }
+            window.__HAIRCLAMP=moved+'/'+pos.count+' R'+R.toFixed(2);
+          }
+        }
+      }catch(e){ try{ window.__HAIRCLAMP='err '+String(e); }catch(_){} }
+      try{ const inv=[]; o.traverse(function(x){ if(x.isMesh){ const gg=x.geometry; inv.push({n:x.name, v:gg&&gg.attributes.position?gg.attributes.position.count:0, sk:!!x.isSkinnedMesh, mat:(x.material&&x.material.name)||'', map:!!(x.material&&x.material.map)}); } }); window.__MESHES=JSON.stringify(inv); }catch(e){}
+      /* ---------- تلوين الجزمة الأصلية غامق ---------- */
+      try{
+        if(sk){
+          const g=sk.geometry, pos=g.attributes.position;
+          if(!g.attributes.color){
+            const col=new Float32Array(pos.count*3); col.fill(1);
+            const bb2=new THREE.Box3().setFromObject(o); const H2=bb2.max.y-bb2.min.y;
+            const yShoe=bb2.min.y+H2*0.175;
+            const v2=new THREE.Vector3(); let n2=0;
+            for(let i=0;i<pos.count;i++){
+              v2.fromBufferAttribute(pos,i).applyMatrix4(sk.matrixWorld);
+              if(v2.y<yShoe){ col[i*3]=0.13; col[i*3+1]=0.13; col[i*3+2]=0.14; n2++; }
+            }
+            g.setAttribute('color',new THREE.BufferAttribute(col,3));
+            const mm=Array.isArray(sk.material)?sk.material:[sk.material];
+            const cl=mm.map(function(mt){ const c=mt.clone(); c.vertexColors=true; c.needsUpdate=true; return c; });
+            sk.material=Array.isArray(sk.material)?cl:cl[0];
+            window.__SHOECOL=n2;
+          }
+        }
+      }catch(e){ try{ window.__SHOECOL='err '+String(e); }catch(_){} }
+      /* ---------- جزمة اللعبة على عظام القدم ---------- */
+      try{ addShoes(o,0x1b1b1b,2.38); window.__PSHOE='ok'; }catch(e){ try{ window.__PSHOE='err '+String(e); }catch(_){} }
       try{ window.__CLIPLIST=(gl.animations||[]).map(function(c){return c.name;}).join('|'); }catch(e){}
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
@@ -1919,7 +1966,7 @@ function addShoes(root,tint,h){
     root.traverse(function(x){
       if(x.isBone){
         const n=String(x.name||'').replace(/[^a-z]/gi,'').toLowerCase();
-        if(n==='footl'||n==='footr') feet.push(x);
+        if(n==='footl'||n==='footr'||/leftfoot$/.test(n)||/rightfoot$/.test(n)) feet.push(x);
       }
     });
     if(!feet.length) return;
