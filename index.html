@@ -1405,8 +1405,8 @@ function buildStreet(){
   const ambL=new THREE.AmbientLight(0xffffff,0.28); street.add(ambL); try{ window.__AMB=ambL; }catch(e){}
   const sun=new THREE.DirectionalLight(0xfff1d6,2.6);
   sun.position.set(-22,34,18); sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);
-  const sc=sun.shadow.camera; sc.left=-19; sc.right=19; sc.top=19; sc.bottom=-19; sc.near=1; sc.far=120;
+  sun.shadow.mapSize.set(2048,2048);
+  const sc=sun.shadow.camera; sc.left=-15; sc.right=15; sc.top=15; sc.bottom=-15; sc.near=1; sc.far=120;
   sun.shadow.bias=-0.0012; sun.shadow.normalBias=0.03;
   street.add(sun); street.add(sun.target);
   street.userData.sun=sun;
@@ -1555,7 +1555,7 @@ function buildPlayer(){
   legR=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.72,0.19),mat(0x171420)); legR.position.set(0.12,0.36,0); player.add(legR);
   armL=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.6,0.16),mat(shirt)); armL.position.set(-0.36,1.1,0); player.add(armL);
   armR=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.6,0.16),mat(shirt)); armR.position.set(0.36,1.1,0); player.add(armR);
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.42,12),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35}));
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.30,28),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.40}));
   sh.rotation.x=-Math.PI/2; sh.position.y=0.01; player.add(sh);
   player.position.set(S.x,0,S.z);
   loadPlayerModel();
@@ -1643,6 +1643,20 @@ function loadPlayerModel(){
           });
         }catch(e){}
       }catch(e){}
+      /* تقليل اللمعان المتخبّز في خامة اللاعب */
+      try{
+        o.traverse(function(ms){
+          if(!ms.isMesh||!ms.material) return;
+          (Array.isArray(ms.material)?ms.material:[ms.material]).forEach(function(mm){
+            if(!mm) return;
+            if(mm.roughness!==undefined) mm.roughness=Math.max(0.88,mm.roughness);
+            if(mm.metalness!==undefined) mm.metalness=0.0;
+            if(mm.envMapIntensity!==undefined) mm.envMapIntensity=0.15;
+            mm.needsUpdate=true;
+          });
+        });
+        window.__PLAYMAT='ok';
+      }catch(e){ try{ window.__PLAYMAT='err '+String(e); }catch(_){} }
       /* وش بملامح: بلانة مرسومة بالكانفاس على عظمة الراس — الموديل وشه بيطلع أبيض من قدام */
       try{
         const cv=document.createElement('canvas'); cv.width=256; cv.height=320;
