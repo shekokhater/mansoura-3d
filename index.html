@@ -1619,6 +1619,36 @@ function loadPlayerModel(){
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
       try{ window.__mats=seen.join(' | '); lastEv=seen.join(',').slice(0,90); }catch(err){}
       player.add(o); playerModel=o;
+      /* ==== سد الوش اللي باين من ورا: التكستشر نفسه مرسوم على قفا الجمجمة ====
+         مش دوران عظمة ولا كود رج — الـUV بتاع قفا الراس بياخد من منطقة الوش في الأطلس.
+         الحل في الكود: مثلثات قفا الراس (عاديها في -Z وجوه منطقة الراس) تاخد خامة غامقة
+         بلون الشعر، فيختفي الوش من ورا وما نلمسش الملف ولا الأنيميشن. */
+      try{
+        if(NEWM && sk && sk.geometry && sk.geometry.index){
+          const gg=sk.geometry, idx=gg.index, pos=gg.attributes.position;
+          const tri=idx.count/3;
+          const keep=[], dark=[];
+          const ax=new THREE.Vector3(),bx=new THREE.Vector3(),cx2=new THREE.Vector3(),ab=new THREE.Vector3(),ac=new THREE.Vector3(),nn=new THREE.Vector3();
+          for(let t=0;t<tri;t++){
+            const i0=idx.getX(t*3),i1=idx.getX(t*3+1),i2=idx.getX(t*3+2);
+            const yc=(pos.getY(i0)+pos.getY(i1)+pos.getY(i2))/3;
+            if(yc<1.93){ keep.push(i0,i1,i2); continue; }
+            ax.fromBufferAttribute(pos,i0); bx.fromBufferAttribute(pos,i1); cx2.fromBufferAttribute(pos,i2);
+            ab.subVectors(bx,ax); ac.subVectors(cx2,ax); nn.crossVectors(ab,ac).normalize();
+            if(nn.z<-0.45) dark.push(i0,i1,i2); else keep.push(i0,i1,i2);
+          }
+          if(dark.length>90){
+            const arr=new Uint32Array(keep.length+dark.length);
+            arr.set(keep,0); arr.set(dark,keep.length);
+            gg.setIndex(new THREE.BufferAttribute(arr,1));
+            gg.clearGroups(); gg.addGroup(0,keep.length,0); gg.addGroup(keep.length,dark.length,1);
+            const base=Array.isArray(sk.material)?sk.material[0]:sk.material;
+            const dm=new THREE.MeshStandardMaterial({color:0x191411,roughness:0.96,metalness:0.0});
+            sk.material=[base,dm];
+            window.__HEADPATCH='keep '+(keep.length/3)+' dark '+(dark.length/3);
+          } else { window.__HEADPATCH='skip '+dark.length; }
+        } else { window.__HEADPATCH='nogeo'; }
+      }catch(e){ try{ window.__HEADPATCH='err '+String(e); }catch(_){} }
       /* لو الميش بينزل تحت الأرض أكتر من العظام، ارفعه لفوق */
       try{
         o.updateMatrixWorld(true);
