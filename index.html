@@ -2381,7 +2381,7 @@ function labanVary(grp, idx){
   const MAXCUST=6;
   function trySpawn(now){
     if(spIdx>=MAXCUST) return;
-    const list=(typeof npcProtos!=='undefined')?npcProtos:[];
+    const list=(typeof npcProtos!=='undefined'?npcProtos:[]).filter(function(p){return p&&p.scene;});
     if(!list.length) return;
     if(now<nextSpawn) return;
     const pr=list[spIdx%list.length];
@@ -2949,6 +2949,8 @@ function labanCup(){
   }
   try{ window.__labanDress=dress; }catch(e){}
   function make(proto,idx,x,z,ry,kind,route){
+    /* موديل NPC ممكن يفشل تحميله (شبكة الموبايل) فيبقى undefined — ما نكسرش اللعبة */
+    if(!proto||!proto.scene) return null;
     const c=skClone(proto.scene);
     c.position.set(x,0,z); c.rotation.y=ry;
     if(typeof addShoes==='function') addShoes(c,0x123a8f,1.72);
@@ -2972,7 +2974,7 @@ function labanCup(){
   function boot(){
   try{ bindJobs(); }catch(e){}
     if(started) return;
-    const list=(typeof npcProtos!=='undefined')?npcProtos:[];
+    const list=(typeof npcProtos!=='undefined'?npcProtos:[]).filter(function(p){return p&&p.scene;});
     if(!list.length){ setTimeout(boot,1500); return; }
     started=true;
     make(list[0],0,-20.9,29.4,Math.PI/2,'prep',null);           /* بيجهّز ورا الكاونتر */
@@ -3126,7 +3128,7 @@ window.LABAN_POSE_TICK=function(){
   const ICEW={c:null,B:null,base:null,t:0};
   function bootIce(){
     if(ICEW.c) return;
-    const list=(typeof npcProtos!=='undefined')?npcProtos:[];
+    const list=(typeof npcProtos!=='undefined'?npcProtos:[]).filter(function(p){return p&&p.scene;});
     if(!list.length){ setTimeout(bootIce,1600); return; }
     const w=skClone(list[0].scene);
     w.position.set(ICE_X-0.95, Y0, ICE_Z); w.rotation.y=Math.PI/2;
