@@ -1556,7 +1556,7 @@ function buildPlayer(){
   armL=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.6,0.16),mat(shirt)); armL.position.set(-0.36,1.1,0); player.add(armL);
   armR=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.6,0.16),mat(shirt)); armR.position.set(0.36,1.1,0); player.add(armR);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.30,28),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.40}));
-  sh.rotation.x=-Math.PI/2; sh.position.y=0.01; player.add(sh);
+  sh.rotation.x=-Math.PI/2; sh.position.y=0.01; sh.name='__pshadow'; sh.visible=false; player.add(sh);
   player.position.set(S.x,0,S.z);
   loadPlayerModel();
 }
@@ -1570,10 +1570,13 @@ function loadPlayerModel(){
   ld.load('models/people/'+(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player'))+'.glb?v=9', function(gl){
     try{
       const o=gl.scene;
+      o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
       let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
       /* خريطة عظام اللاعب نفسه (مش التوك توك) — محتاجينها لأنيميشن الأكل */
       o.traverse(function(x){ if(x.isBone){ const kk=String(x.name||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase(); bones[kk]=x; bonesRest[kk]=x.rotation.clone(); pBones[kk]=x; pBonesRest[kk]=x.rotation.clone();
-        const al=kk.replace(/^mixamorig/,''); if(al!==kk){ bones[al]=x; bonesRest[al]=x.rotation.clone(); pBones[al]=x; pBonesRest[al]=x.rotation.clone(); } } });
+        const al=kk.replace(/^mixamorig/,''); if(al!==kk){ bones[al]=x; bonesRest[al]=x.rotation.clone(); pBones[al]=x; pBonesRest[al]=x.rotation.clone(); }
+        if(/^(mixamorig)?head$/.test(kk)) window.__PHEAD=x;
+        if(/^(mixamorig)?neck$/.test(kk)) window.__PNECK=x; } });
       function bonesBox(){
         if(!sk||!sk.skeleton||!sk.skeleton.bones.length) return null;
         const mn=new THREE.Vector3(1e9,1e9,1e9), mx=new THREE.Vector3(-1e9,-1e9,-1e9), v=new THREE.Vector3();
@@ -1720,8 +1723,38 @@ function loadPlayerModel(){
           if(!walk&&n.indexOf('walk')===0) walk=c;
         });
         gl.animations.forEach(function(c){ if(!playerSitClip&&/^sit/i.test(c.name||'')) playerSitClip=c; });
+        /* تخفيف اتساع الخطوة: نقلل مدى دوران الفخذ/الركبة حوالين الوضع المتوسط */
+        function tameClip(clip,map){
+          if(!clip||!clip.tracks) return;
+          const ID=new THREE.Quaternion();
+          clip.tracks.forEach(function(tr){
+            const m=tr.name.match(/^([^.]+)\.quaternion$/); if(!m) return;
+            const bn=m[1].toLowerCase(); let f=null;
+            for(const k in map){ if(bn.indexOf(k)>=0){ f=map[k]; break; } }
+            if(f===null||f>=1) return;
+            const v=tr.values,n=v.length/4;
+            let ax=0,ay=0,az=0,aw=0;
+            let px=v[0],py=v[1],pz=v[2],pw=v[3];
+            for(let i=0;i<n;i++){
+              const sg=(v[i*4]*px+v[i*4+1]*py+v[i*4+2]*pz+v[i*4+3]*pw)<0?-1:1;
+              ax+=v[i*4]*sg;ay+=v[i*4+1]*sg;az+=v[i*4+2]*sg;aw+=v[i*4+3]*sg;
+            }
+            const qm=new THREE.Quaternion(ax,ay,az,aw).normalize();
+            const qi=qm.clone().invert();
+            const q=new THREE.Quaternion(),t=new THREE.Quaternion();
+            for(let i=0;i<n;i++){
+              q.set(v[i*4],v[i*4+1],v[i*4+2],v[i*4+3]);
+              t.copy(qi).multiply(q);
+              t.slerp(ID,1-f);
+              q.copy(qm).multiply(t).normalize();
+              v[i*4]=q.x;v[i*4+1]=q.y;v[i*4+2]=q.z;v[i*4+3]=q.w;
+            }
+          });
+        }
+        try{ if(location.search.indexOf('notame')<0){ tameClip(walk,{'upleg':0.45,'thigh':0.45,'leftleg':0.7,'rightleg':0.7}); window.__TAME='ok'; } else { window.__TAME='off'; } }catch(e){ window.__TAME='err '+String(e); }
         playerWalk=walk?playerMixer.clipAction(walk):null;
         playerIdle=idle?playerMixer.clipAction(idle):null;
+        try{ window.__PMIX=playerMixer; window.__PW=playerWalk; window.__PI=playerIdle; }catch(e){}
         if(playerWalk&&playerIdle){ playerWalk.play(); playerIdle.play(); playerIdle.setEffectiveWeight(1); playerWalk.setEffectiveWeight(0); }
         else{ const a=playerMixer.clipAction(gl.animations[0]); a.play(); }
         /* مشية من NPC بنفس الهيكل لو الموديل مفيهوش Walk */
@@ -4243,6 +4276,7 @@ function loopBody(ts){
         playerWalk.timeScale=THREE.MathUtils.clamp(spd/nd,0.55,2.0);
       }
       if(typeof playerMixer!=='undefined'&&playerMixer) playerMixer.update(dt);
+      if(window.__PHEAD){ try{ window.__PHEAD.rotation.x-=(window.__HEADFIX!==undefined?window.__HEADFIX:0.20); }catch(e){} }
       try{ window.__CLIPNOW=(typeof playerWalk!=='undefined'&&playerWalk)?playerWalk.getClip().name:'none'; }catch(_){}
     }
     if(window.LABAN_EAT_POSE) window.LABAN_EAT_POSE();
