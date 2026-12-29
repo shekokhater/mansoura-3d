@@ -1560,72 +1560,6 @@ function buildPlayer(){
   player.position.set(S.x,0,S.z);
   loadPlayerModel();
 }
-
-/* ===== شعر كيرلي إجرائي: غطاء + كورلات، بيتعلق على عظمة الراس ===== */
-function buildCurlyHair(o){
-  let hb=null;
-  o.traverse(function(x){ if(!hb&&x.isBone&&String(x.name).replace(/[^a-z]/gi,'').toLowerCase()==='mixamorighead') hb=x; });
-  if(!hb) { window.__HAIR3D='nohead'; return; }
-  o.updateMatrixWorld(true);
-  const C=new THREE.Vector3(); hb.getWorldPosition(C);
-  const R=(window.__HAIR_R||0.170);
-  const center=C.clone().add(new THREE.Vector3(0,R*0.62,0));
-  const q=new THREE.Quaternion(); o.getWorldQuaternion(q);
-  const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(q);
-  const side=new THREE.Vector3(1,0,0).applyQuaternion(q);
-  const up=new THREE.Vector3(0,1,0);
-  const mat=new THREE.MeshStandardMaterial({color:0x0d0b0a,roughness:0.72,metalness:0.02});
-  const grp=new THREE.Group(); grp.name='__hair3d';
-  /* الغطاء الأساسي */
-  const capG=new THREE.SphereGeometry(R*0.99,26,18,0,Math.PI*2,0,Math.PI*0.54);
-  const cap=new THREE.Mesh(capG,mat); cap.position.copy(center); cap.scale.set(1.02,1.0,1.02);
-  cap.rotation.x=0.18;
-  cap.castShadow=true; grp.add(cap);
-  /* كورلات */
-  const N=140, gold=Math.PI*(3-Math.sqrt(5));
-  const dirs=[];
-  for(let i=0;i<N;i++){
-    const y=1-(i/(N-1))*1.28;               /* من فوق لتحت الرقبة */
-    const rr=Math.sqrt(Math.max(0,1-y*y));
-    const th=gold*i;
-    const d=new THREE.Vector3(Math.cos(th)*rr, y, Math.sin(th)*rr);
-    const df=d.dot(fwd), ds=Math.abs(d.dot(side));
-    if(df>0.34 && d.y<0.52) continue;        /* الوش */
-    if(ds>0.62 && d.y<0.16) continue;        /* الجنبين فيدد */
-    if(d.y<-0.42 && df>-0.25) continue;      /* تحت الودن */
-    dirs.push(d);
-  }
-  const V=new THREE.Vector3();
-  dirs.forEach(function(d,i){
-    const k=0.17+((i*37)%11)/11*0.11;
-    const rr=R*(1.0+((i*53)%9)/9*0.06);
-    V.copy(d).multiplyScalar(rr).add(center);
-    const g=new THREE.IcosahedronGeometry(R*k,1);
-    const m=new THREE.Mesh(g,mat);
-    m.position.copy(V);
-    m.scale.set(1,0.86+((i*29)%7)/7*0.2,1);
-    m.castShadow=true;
-    grp.add(m);
-  });
-  /* كورلات الرقبة من ورا */
-  for(let i=0;i<7;i++){
-    const a=(i/7)*Math.PI*1.2-Math.PI*0.6;
-    const d=new THREE.Vector3(Math.sin(a)*0.55,-0.55-Math.random()*0.12,-0.82);
-    d.normalize();
-    V.copy(d).multiplyScalar(R*0.98).add(center);
-    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(R*(0.17+Math.random()*0.06),1),mat);
-    m.position.copy(V); m.castShadow=true; grp.add(m);
-  }
-  o.add(grp);
-  o.updateMatrixWorld(true);
-  hb.updateWorldMatrix(true,true);
-  grp.updateWorldMatrix(true,true);
-  const before=new THREE.Vector3(); grp.getWorldPosition(before);
-  hb.attach(grp);
-  o.updateMatrixWorld(true);
-  const after=new THREE.Vector3(); grp.getWorldPosition(after);
-  window.__HAIR3D='ok '+dirs.length+' d'+before.distanceTo(after).toFixed(3);
-}
 let playerMixer=null,playerWalk=null,playerIdle=null,playerRun=null,playerSit=null,playerSitClip=null;
 let bones={},bonesRest={},playerModel=null;
 let pBones={},pBonesRest={};
@@ -1779,84 +1713,32 @@ function loadPlayerModel(){
         if(foot>0.001&&foot<0.6){ o.position.y-=foot; window.__PFOOT=foot.toFixed(3); }
         window.__PSCALE='h0 '+h0.toFixed(3)+' k '+k.toFixed(3);
       }catch(e){ try{ window.__PSCALE='err '+String(e); }catch(_){} }
-      /* ---------- ميش الشعر الجديد: في مساحة عظمة الراس ---------- */
+      /* ---------- تظبيط الشعر: نلم الفيرتكس الطالعة برا الجمجمة جوه ---------- */
       try{
-        if(sk && location.search.indexOf('nohairmesh')<0){
+        if(sk){
           o.updateMatrixWorld(true);
           let hb=null; o.traverse(function(x){ if(!hb&&x.isBone&&String(x.name).replace(/[^a-z]/gi,'').toLowerCase()==='mixamorighead') hb=x; });
           if(hb){
-            const SKEL=sk.skeleton||sk;
-            const hi=SKEL.bones?SKEL.bones.indexOf(hb):-1;
-            if(hi>=0){
-              const qs=new URLSearchParams(location.search);
-              const HM=parseFloat(qs.get('hm')||'1.05');
-              const FLIP=qs.get('hflip')==='1';
-              const bind=new THREE.Matrix4().copy(SKEL.boneInverses[hi]).invert();
-              const toBone=new THREE.Matrix4().copy(bind).invert();
-              const pos=sk.geometry.attributes.position;
-              const si=pos.count?sk.geometry.attributes.skinIndex:null, sw=sk.geometry.attributes.skinWeight;
-              const v=new THREE.Vector3(), r=new THREE.Vector3();
-              let mn=new THREE.Vector3(1e9,1e9,1e9), mx=new THREE.Vector3(-1e9,-1e9,-1e9), nH=0;
-              for(let i=0;i<pos.count;i++){
-                let best=0,bi=0; for(let k2=0;k2<4;k2++){ const w=sw.getComponent(i,k2); if(w>best){best=w;bi=si.getComponent(i,k2);} }
-                if(bi!==hi||best<0.5) continue;
-                v.fromBufferAttribute(pos,i).applyMatrix4(toBone);
-                mn.min(v); mx.max(v); nH++;
-              }
-              if(nH>10){
-                const cc=new THREE.Vector3().addVectors(mn,mx).multiplyScalar(0.5);
-                /* طول الشخص كله في مساحة العظمة -> معامل المتر */
-                let yLo=1e9, yHi=-1e9;
-                for(let i=0;i<pos.count;i++){ v.fromBufferAttribute(pos,i).applyMatrix4(toBone); if(v.y<yLo)yLo=v.y; if(v.y>yHi)yHi=v.y; }
-                const k=((yHi-yLo)/1.75)*HM;
-                const RX=0.073*k, RY=0.1005*k, RZ=0.093*k;
-                const hairOY=yHi-0.2773*k*1.02;
-                const skullC=new THREE.Vector3(cc.x, hairOY+0.138*k, cc.z);
-                window.__HAIRMEAS='nH'+nH+' k'+k.toFixed(2)+' yLo'+yLo.toFixed(2)+' yHi'+yHi.toFixed(2)+' cc'+cc.toArray().map(x=>x.toFixed(2)).join(',')+' RY'+RY.toFixed(2);
-                let hid=0, nAbove=0;
-                for(let i=0;i<pos.count;i++){
-                  r.fromBufferAttribute(pos,i).applyMatrix4(toBone).sub(skullC);
-                  let yMin;
-                  if(r.z < -0.30*RZ) yMin = -0.15*RY;
-                  else if(r.z <= 0.30*RZ) yMin = -0.05*RY;
-                  else yMin = -0.75*RY;
-                  if(r.y < yMin) continue; nAbove++;
-                  const e=Math.sqrt((r.x*r.x)/(RX*RX)+(r.y*r.y)/(RY*RY)+(r.z*r.z)/(RZ*RZ));
-                  if(e < 1.06) continue;
-                  if(Math.abs(r.x) > 0.55*RX && r.y < 0.30*RY && Math.abs(r.z) < 0.55*RZ) continue;   /* الودان */
-                  if(Math.abs(r.x) < 0.38*RX && r.y < 0.18*RY && r.z < -0.45*RZ) continue;            /* المناخير */
-                  if(Math.abs(r.x) < 0.45*RX && r.y < -0.35*RY && r.z < -0.30*RZ) continue;           /* الدقن */
-                  r.multiplyScalar(0.22);
-                  v.copy(r.add(skullC)).applyMatrix4(bind);
-                  pos.setXYZ(i,v.x,v.y,v.z); hid++;
-                }
-                if(hid) pos.needsUpdate=true;
-                window.__HAIRCLAMP='hid '+hid+'/'+pos.count+' above'+nAbove;
-                const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-                ld.load('models/people/hair_v1.glb?v=2',function(g){
-                  try{
-                    g.scene.traverse(function(m){ if(m.isMesh){ m.frustumCulled=false; m.castShadow=true; if(m.material){ m.material.side=THREE.FrontSide; m.material.needsUpdate=true; } } });
-                    const grp=new THREE.Group();
-                    grp.position.copy(skullC);
-                    grp.position.y -= 0.138*k;
-                    grp.position.z -= 0.010*k;
-                    grp.position.y += parseFloat(qs.get('hy')||'0.02')*k;
-                    grp.scale.setScalar(k);
-                    if(FLIP) grp.rotation.y=Math.PI;
-                    grp.add(g.scene);
-                    hb.add(grp);
-                    window.__HAIRMESH='ok k'+k.toFixed(2)+' pos'+grp.position.toArray().map(x=>x.toFixed(2)).join(',');
-                  }catch(e){ window.__HAIRMESH='er2 '+String(e).slice(0,90); }
-                },undefined,function(e){ window.__HAIRMESH='err '+String(e).slice(0,90); });
-              } else { window.__HAIRMEAS='nH'+nH; }
+            const C=new THREE.Vector3(); hb.getWorldPosition(C);
+            const bb=new THREE.Box3().setFromObject(o); const H=bb.max.y-bb.min.y;
+            const R=H*0.062, yCut=C.y-H*0.004;
+            const pos=sk.geometry.attributes.position; const v=new THREE.Vector3();
+            const inv=new THREE.Matrix4().copy(sk.matrixWorld).invert();
+            let moved=0;
+            for(let i=0;i<pos.count;i++){
+              v.fromBufferAttribute(pos,i).applyMatrix4(sk.matrixWorld);
+              if(v.y<yCut) continue;
+              const d=v.distanceTo(C);
+              if(d>R){ v.sub(C).multiplyScalar(R/d).add(C); v.applyMatrix4(inv); pos.setXYZ(i,v.x,v.y,v.z); moved++; }
             }
+            if(moved){ pos.needsUpdate=true; }
+            window.__HAIRCLAMP=moved+'/'+pos.count+' R'+R.toFixed(2);
           }
         }
-      }catch(e){ try{ window.__HAIRCLAMP='err '+String(e).slice(0,90); }catch(_){} }
+      }catch(e){ try{ window.__HAIRCLAMP='err '+String(e); }catch(_){} }
       try{ const inv=[]; o.traverse(function(x){ if(x.isMesh){ const gg=x.geometry; inv.push({n:x.name, v:gg&&gg.attributes.position?gg.attributes.position.count:0, sk:!!x.isSkinnedMesh, mat:(x.material&&x.material.name)||'', map:!!(x.material&&x.material.map)}); } }); window.__MESHES=JSON.stringify(inv); }catch(e){}
-      /* ---------- شعر كيرلي إجرائي على عظمة الراس ---------- */
+      /* ---------- اتجاه الشخصية: الموديل بيبص -Z واللعبة بتتقدم +Z ---------- */
       try{ if(location.search.indexOf('pcartoon')<0){ o.rotation.y+=Math.PI; window.__PMODELROT=o.rotation.y.toFixed(2); } }catch(e){}
-      try{ if(location.search.indexOf('hair3d=1')>=0) buildCurlyHair(o); }catch(e){ try{ window.__HAIR3D='err '+String(e); }catch(_){} }
       /* ---------- تلوين الجزمة الأصلية غامق ---------- */
       try{
         if(sk){
