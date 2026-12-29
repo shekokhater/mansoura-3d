@@ -1567,7 +1567,7 @@ let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/player'+(location.search.indexOf('p2')>=0?'2':'')+'.glb?v=7', function(gl){
+  ld.load('models/people/'+(location.search.indexOf('preal')>=0?'player':(location.search.indexOf('p2')>=0?'player2':'player_cartoon'))+'.glb?v=8', function(gl){
     try{
       const o=gl.scene;
       let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
@@ -1694,6 +1694,21 @@ function loadPlayerModel(){
         const hb=bones['head']||pBones['head'];
         if(false&&hb){ hb.add(fplane); }  /* الوش المرسوم اتشال — مالناش دعوة بالخامة الأصلية */
       }catch(e){ try{ window.__FACEERR=String(e); }catch(_){} }
+      /* مطابقة طول اللاعب لطول الـNPC */
+      try{
+        let mx=-1e9,mn=1e9; const vv=new THREE.Vector3();
+        o.updateMatrixWorld(true);
+        o.traverse(function(m){
+          if(!m.isSkinnedMesh) return;
+          const pp=m.geometry.attributes.position;
+          for(let i=0;i<pp.count;i+=3){ vv.fromBufferAttribute(pp,i); if(m.applyBoneTransform) m.applyBoneTransform(i,vv); vv.applyMatrix4(m.matrixWorld); if(vv.y>mx)mx=vv.y; if(vv.y<mn)mn=vv.y; }
+        });
+        const h0=mx-mn; const target=2.72;
+        let k=(h0>0.3)?(target/h0):1; k=Math.max(0.7,Math.min(1.3,k));
+        o.scale.multiplyScalar(k);
+        window.__PSCALE='h0 '+h0.toFixed(3)+' k '+k.toFixed(3);
+      }catch(e){ try{ window.__PSCALE='err '+String(e); }catch(_){} }
+      try{ window.__CLIPLIST=(gl.animations||[]).map(function(c){return c.name;}).join('|'); }catch(e){}
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
         let idle=null,walk=null;
@@ -1707,6 +1722,23 @@ function loadPlayerModel(){
         playerIdle=idle?playerMixer.clipAction(idle):null;
         if(playerWalk&&playerIdle){ playerWalk.play(); playerIdle.play(); playerIdle.setEffectiveWeight(1); playerWalk.setEffectiveWeight(0); }
         else{ const a=playerMixer.clipAction(gl.animations[0]); a.play(); }
+        /* مشية من NPC بنفس الهيكل لو الموديل مفيهوش Walk */
+        if(!playerWalk){
+          try{
+            const wl=new GLTFLoader(); wl.setMeshoptDecoder(MeshoptDecoder);
+            wl.load('models/people/n01.glb', function(g2){
+              try{
+                window.__N01CLIPS=(g2.animations||[]).map(function(c){return c.name;}).join('|');
+                const wc=(g2.animations||[]).filter(function(c){ return /walk/i.test(c.name||''); })[0];
+                if(wc&&playerMixer){
+                  playerWalk=playerMixer.clipAction(wc); playerWalk.play(); playerWalk.setEffectiveWeight(0);
+                  if(playerIdle) playerIdle.setEffectiveWeight(1);
+                  window.__PWALK='ok '+wc.name;
+                } else { window.__PWALK='none'; }
+              }catch(e){ try{ window.__PWALK='err '+String(e); }catch(_){} }
+            });
+          }catch(e){ try{ window.__PWALK='outer '+String(e); }catch(_){} }
+        }
       }
     }catch(err){}
   }, undefined, function(){});
