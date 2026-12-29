@@ -1731,7 +1731,8 @@ function loadPlayerModel(){
       }catch(e){ try{ window.__HAIRCLAMP='err '+String(e); }catch(_){} }
       try{ const inv=[]; o.traverse(function(x){ if(x.isMesh){ const gg=x.geometry; inv.push({n:x.name, v:gg&&gg.attributes.position?gg.attributes.position.count:0, sk:!!x.isSkinnedMesh, mat:(x.material&&x.material.name)||'', map:!!(x.material&&x.material.map)}); } }); window.__MESHES=JSON.stringify(inv); }catch(e){}
       /* ---------- اتجاه الشخصية: الموديل بيبص -Z واللعبة بتتقدم +Z ---------- */
-      try{ const _rot=location.search.indexOf('rot0')>=0?0:(location.search.indexOf('pcartoon')>=0?0:Math.PI); if(_rot) o.rotation.y+=_rot; window.__PMODELROT=o.rotation.y.toFixed(2); }catch(e){}
+      try{ /* الموديل الجديد وشه على +Z زي اتجاه الحركة، فالقديم (وشه على -Z) بس هو اللي بياخد 180° */
+ const _rot=(window.__NEWM!==false)?0:(location.search.indexOf('rot0')>=0?0:(location.search.indexOf('pcartoon')>=0?0:Math.PI)); if(_rot) o.rotation.y+=_rot; window.__PMODELROT=o.rotation.y.toFixed(2); }catch(e){}
       /* ---------- تلوين الجزمة الأصلية غامق ---------- */
       try{
         if(sk){
@@ -1942,6 +1943,7 @@ function seatPlayerInTuk(){
     /* قاعد على الكنبة والراس تحت السقف: الكنبة عند y=0.78 والسقف عند 1.79 */
     if(window.__NEWM!==false){ player.position.set(0,0.24,-0.45); player.scale.setScalar(0.56); }
     else { player.position.set(0,-0.16,-0.10); player.scale.setScalar(0.84); }
+    /* الموديل الجديد وشه على +Z وهو نفس اتجاه التوك توك، فمفيش لف زيادة وهو قاعد */
     player.rotation.set(0,0,0);
     player.visible=true;
     if(playerMixer) playerMixer.update(0);
