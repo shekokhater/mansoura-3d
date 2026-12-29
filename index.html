@@ -1568,6 +1568,7 @@ function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
   const _OLD = /pcartoon|preal|p2/.test(location.search);
   const NEWM = !_OLD;   /* الموديل الجديد من بليندر هو الافتراضي */
+  try{ window.__NEWM=NEWM; }catch(e){}
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
   ld.load('models/people/'+(NEWM?'player_new':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=11', function(gl){
     try{
@@ -1907,8 +1908,14 @@ function poseDriving(){
     bset('neck',-0.06,0,0); bset('head',-0.04,0,0);
     /* إيدين ماسكة المقود */
     bset('shoulderl',0,0,0); bset('shoulderr',0,0,0);
-    bset('upperarml',-0.95,0,0.32); bset('lowerarml',-0.85,0,0);
-    bset('upperarmr',-0.95,0,-0.32); bset('lowerarmr',-0.85,0,0);
+    if(window.__NEWM!==false){
+      /* الموديل الجديد: إيدين قدام على المقود مش جانب الوش (مقاسة على العضم) */
+      bset('upperarml',-1.40,0,0.10); bset('lowerarml',-1.20,0,0);
+      bset('upperarmr',-1.40,0,-0.10); bset('lowerarmr',-1.20,0,0);
+    } else {
+      bset('upperarml',-0.95,0,0.32); bset('lowerarml',-0.85,0,0);
+      bset('upperarmr',-0.95,0,-0.32); bset('lowerarmr',-0.85,0,0);
+    }
     bset('fistl',0,0,0); bset('fistr',0,0,0);
   }catch(err){}
 }
@@ -1932,9 +1939,10 @@ function rearmPlayerClips(){
 function seatPlayerInTuk(){
   try{
     tuk.add(player);
-    player.position.set(0,-0.16,-0.10);
+    /* قاعد على الكنبة والراس تحت السقف: الكنبة عند y=0.78 والسقف عند 1.79 */
+    if(window.__NEWM!==false){ player.position.set(0,0.24,-0.45); player.scale.setScalar(0.56); }
+    else { player.position.set(0,-0.16,-0.10); player.scale.setScalar(0.84); }
     player.rotation.set(0,0,0);
-    player.scale.setScalar(0.84);
     player.visible=true;
     if(playerMixer) playerMixer.update(0);
     poseDriving();
