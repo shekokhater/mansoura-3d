@@ -1739,40 +1739,6 @@ function loadPlayerModel(){
       try{ const inv=[]; o.traverse(function(x){ if(x.isMesh){ const gg=x.geometry; inv.push({n:x.name, v:gg&&gg.attributes.position?gg.attributes.position.count:0, sk:!!x.isSkinnedMesh, mat:(x.material&&x.material.name)||'', map:!!(x.material&&x.material.map)}); } }); window.__MESHES=JSON.stringify(inv); }catch(e){}
       /* ---------- اتجاه الشخصية: الموديل بيبص -Z واللعبة بتتقدم +Z ---------- */
       try{ if(location.search.indexOf('pcartoon')<0){ o.rotation.y+=Math.PI; window.__PMODELROT=o.rotation.y.toFixed(2); } }catch(e){}
-      /* ---------- ميش الشعر v2 على عظمة الراس ---------- */
-      try{
-        if(sk && location.search.indexOf('nohairmesh')<0){
-          o.updateMatrixWorld(true);
-          let hb=null; o.traverse(function(x){ if(!hb&&x.isBone&&String(x.name).replace(/[^a-z]/gi,'').toLowerCase()==='mixamorighead') hb=x; });
-          if(hb){
-            const SKEL=sk.skeleton, hi=SKEL.bones?SKEL.bones.indexOf(hb):-1;
-            if(hi>=0){
-              const qs=new URLSearchParams(location.search);
-              const bind=new THREE.Matrix4().copy(SKEL.boneInverses[hi]).invert();
-              const toBone=new THREE.Matrix4().copy(bind).invert();
-              const pos=sk.geometry.attributes.position; const v=new THREE.Vector3();
-              let yHi=-1e9,yLo=1e9;
-              for(let i=0;i<pos.count;i++){ v.fromBufferAttribute(pos,i).applyMatrix4(toBone); if(v.y>yHi)yHi=v.y; if(v.y<yLo)yLo=v.y; }
-              const k=(yHi-yLo)/1.75;
-              const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-              ld.load('models/people/hair_v2.glb?v=1',function(g){
-                try{
-                  g.scene.traverse(function(m){ if(m.isMesh){ m.frustumCulled=false; m.castShadow=true; if(m.material){ m.material.side=THREE.FrontSide; m.material.needsUpdate=true; } } });
-                  const grp=new THREE.Group();
-                  grp.position.set(0,0,0);
-                  grp.scale.setScalar(k);
-                  if(qs.get('hflip')==='1') grp.rotation.y=Math.PI;
-                  if(qs.get('hy')) grp.position.y=parseFloat(qs.get('hy'))*k;
-                  if(qs.get('hz')) grp.position.z=parseFloat(qs.get('hz'))*k;
-                  if(qs.get('hx')) grp.position.x=parseFloat(qs.get('hx'))*k;
-                  grp.add(g.scene); hb.add(grp);
-                  window.__HAIRMESH='ok v2 k'+k.toFixed(2);
-                }catch(e){ window.__HAIRMESH='er2 '+String(e).slice(0,80); }
-              },undefined,function(e){ window.__HAIRMESH='err '+String(e).slice(0,80); });
-            }
-          }
-        }
-      }catch(e){ try{ window.__HAIRMESH='er0 '+String(e).slice(0,80); }catch(_){} }
       /* ---------- تلوين الجزمة الأصلية غامق ---------- */
       try{
         if(sk){
