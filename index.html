@@ -1566,8 +1566,9 @@ let pBones={},pBonesRest={};
 let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
+  const NEWM = location.search.indexOf('pnew')>=0;   /* موديل جديد من بليندر: من غير أي هك قديم */
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/'+(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player'))+'.glb?v=9', function(gl){
+  ld.load('models/people/'+(NEWM?'player_new':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=9', function(gl){
     try{
       const o=gl.scene;
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
@@ -1607,7 +1608,7 @@ function loadPlayerModel(){
             try{ if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){ m.roughness=0.95; m.metalness=0.0; m.envMapIntensity=0.25; if(m.emissive){ m.emissive.setHex(0x000000); m.emissiveIntensity=0; } } }catch(e){}
             const nm=String(m.name||'');
             seen.push(nm+':'+(m.color?'#'+m.color.getHexString():'-')+(m.map?':map':''));
-            let key=PAL[nm]!==undefined?nm:null;
+            let key=(!NEWM&&PAL[nm]!==undefined)?nm:null;
             if(!key&&Array.isArray(x.material)){ key=['Skin','Shirt','Pants','Belt','Face','Hair'][x.material.indexOf(m)]; }
             if(key&&PAL[key]!==undefined){ if(m.color) m.color.setHex(PAL[key]); m.needsUpdate=true; }
           });
@@ -1617,15 +1618,16 @@ function loadPlayerModel(){
       try{ window.__mats=seen.join(' | '); lastEv=seen.join(',').slice(0,90); }catch(err){}
       player.add(o); playerModel=o;
       /* ==== شعر كيرلي + شنطة: أجسام منفصلة متعلقة بالعظام بـattach ==== */
-      try{ addPlayerExtras(o, sk); }catch(e){ try{ window.__EXTRAERR=String(e); }catch(_){} }
+      try{ if(!NEWM) addPlayerExtras(o, sk); }catch(e){ try{ window.__EXTRAERR=String(e); }catch(_){} }
       try{ if(/[?&]bagbone=1/.test(location.search)&&!/[?&]nobag=1/.test(location.search)) setupBagBone(sk); }catch(e){ try{ window.__BAGERR=String(e); }catch(_){} }
-      try{ addNewHead(o, sk); }catch(e){ try{ window.__HEAD3ERR=String(e); }catch(_){} }
+      try{ if(!NEWM) addNewHead(o, sk); }catch(e){ try{ window.__HEAD3ERR=String(e); }catch(_){} }
       try{ if(location.search.indexOf('nohair')>=0){ o.traverse(function(m){ if(m.isMesh){ const mm=Array.isArray(m.material)?m.material[0]:m.material; if(mm&&mm.name==='Hair') m.visible=false; } }); } }catch(e){}
       /* ==== إضافات الشخصية: شعر كيرلي + شنطة ضهر + شعار البرازيل ==== */
 
       /* الجزمة بقت مدمجة في الميش — مفيش addShoes للاعب */
       /* خامة الجلد: مادة جديدة مطفية بدون envMap/emissive — البقعة البيضا على الراس كانت من الخامة */
       try{
+        if(NEWM) throw 0;
         const skins=[];
         o.traverse(function(ms){ if(ms.isMesh&&ms.material&&ms.material.name==='Skin') skins.push(ms); });
         const skinMat=new THREE.MeshLambertMaterial({color:0xb9805a});
@@ -1641,7 +1643,7 @@ function loadPlayerModel(){
         window.__SKINN=skins.length;
         /* تقوية ملامح الوش: شريط العين/الحواجب في الموديل بيبقى بنفس لون الجلد — نغامقه */
         try{
-          o.traverse(function(ms){
+          if(!NEWM) o.traverse(function(ms){
             if(ms.isMesh&&ms.name==='Cube004_4'&&ms.material&&ms.material.color){ ms.material=ms.material.clone(); ms.material.color.setHex(0x3a2418); }
           });
         }catch(e){}
@@ -1719,7 +1721,7 @@ function loadPlayerModel(){
       }catch(e){ try{ window.__HAIRCLAMP='err '+String(e); }catch(_){} }
       try{ const inv=[]; o.traverse(function(x){ if(x.isMesh){ const gg=x.geometry; inv.push({n:x.name, v:gg&&gg.attributes.position?gg.attributes.position.count:0, sk:!!x.isSkinnedMesh, mat:(x.material&&x.material.name)||'', map:!!(x.material&&x.material.map)}); } }); window.__MESHES=JSON.stringify(inv); }catch(e){}
       /* ---------- اتجاه الشخصية: الموديل بيبص -Z واللعبة بتتقدم +Z ---------- */
-      try{ if(location.search.indexOf('pcartoon')<0){ o.rotation.y+=Math.PI; window.__PMODELROT=o.rotation.y.toFixed(2); } }catch(e){}
+      try{ const _rot=location.search.indexOf('rot0')>=0?0:(location.search.indexOf('pcartoon')>=0?0:Math.PI); if(_rot) o.rotation.y+=_rot; window.__PMODELROT=o.rotation.y.toFixed(2); }catch(e){}
       /* ---------- تلوين الجزمة الأصلية غامق ---------- */
       try{
         if(sk){
@@ -1742,7 +1744,7 @@ function loadPlayerModel(){
         }
       }catch(e){ try{ window.__SHOECOL='err '+String(e); }catch(_){} }
       /* ---------- جزمة اللعبة على عظام القدم ---------- */
-      try{ addShoes(o,0x1b1b1b,2.38); window.__PSHOE='ok'; }catch(e){ try{ window.__PSHOE='err '+String(e); }catch(_){} }
+      try{ if(!NEWM) addShoes(o,0x1b1b1b,2.38); window.__PSHOE='ok'; }catch(e){ try{ window.__PSHOE='err '+String(e); }catch(_){} }
       try{ window.__CLIPLIST=(gl.animations||[]).map(function(c){return c.name;}).join('|'); }catch(e){}
       if(gl.animations&&gl.animations.length){
         playerMixer=new THREE.AnimationMixer(o);
@@ -1781,10 +1783,14 @@ function loadPlayerModel(){
             }
           });
         }
-        try{ if(location.search.indexOf('notame')<0){ tameClip(walk,{'upleg':0.45,'thigh':0.45,'leftleg':0.7,'rightleg':0.7}); window.__TAME='ok'; } else { window.__TAME='off'; } }catch(e){ window.__TAME='err '+String(e); }
+        try{ if(location.search.indexOf('tame=1')>=0){ tameClip(walk,{'upleg':0.45,'thigh':0.45,'leftleg':0.7,'rightleg':0.7}); window.__TAME='ok'; } else { window.__TAME='off'; } }catch(e){ window.__TAME='err '+String(e); }
+        let runClip=null;
+        gl.animations.forEach(function(c){ const n=(c.name||'').toLowerCase(); if(!runClip&&n.indexOf('run')===0&&n.indexOf('carry')<0) runClip=c; });
+        playerRun=runClip?playerMixer.clipAction(runClip):null;
+        if(playerRun){ playerRun.play(); playerRun.setEffectiveWeight(0); }
         playerWalk=walk?playerMixer.clipAction(walk):null;
         playerIdle=idle?playerMixer.clipAction(idle):null;
-        try{ window.__PMIX=playerMixer; window.__PW=playerWalk; window.__PI=playerIdle; }catch(e){}
+        try{ window.__PMIX=playerMixer; window.__PW=playerWalk; window.__PI=playerIdle; window.__PR=playerRun; window.__RUNCLIP=runClip?runClip.name:'none'; }catch(e){}
         if(playerWalk&&playerIdle){ playerWalk.play(); playerIdle.play(); playerIdle.setEffectiveWeight(1); playerWalk.setEffectiveWeight(0); }
         else{ const a=playerMixer.clipAction(gl.animations[0]); a.play(); }
         /* مشية من NPC بنفس الهيكل لو الموديل مفيهوش Walk */
@@ -4297,13 +4303,23 @@ function loopBody(ts){
   try{
     if(typeof playerModel!=='undefined'&&playerModel&&!(typeof inTuk!=='undefined'&&inTuk)){
       const mv=(typeof moving!=='undefined'&&moving);
-      const spd=mv?2.4:0;
+      /* مقدار الإدخال: 0..1 — من 0.95 وفوق يبقى جري */
+      const magIn=(window.__RUNMAG!==undefined?window.__RUNMAG:0);
+      const runMix=mv?THREE.MathUtils.clamp((magIn-0.85)/0.15,0,1):0;
+      window.__RUNMIX=runMix;
+      const spd=mv?(2.4*(1+0.8*runMix)):0;
       if(typeof playerWalk!=='undefined'&&playerWalk&&playerIdle){
         const kk=Math.min(1,dt*8);
-        playerWalk.setEffectiveWeight(THREE.MathUtils.lerp(playerWalk.getEffectiveWeight(),mv?1:0,kk));
+        playerWalk.setEffectiveWeight(THREE.MathUtils.lerp(playerWalk.getEffectiveWeight(),mv?(1-runMix):0,kk));
         playerIdle.setEffectiveWeight(THREE.MathUtils.lerp(playerIdle.getEffectiveWeight(),mv?0:1,kk));
         const nd=1.30/(playerWalk.getClip().duration||1.0);
         playerWalk.timeScale=THREE.MathUtils.clamp(spd/nd,0.55,2.0);
+      }
+      if(typeof playerRun!=='undefined'&&playerRun){
+        const kk2=Math.min(1,dt*10);
+        playerRun.setEffectiveWeight(THREE.MathUtils.lerp(playerRun.getEffectiveWeight(),runMix,kk2));
+        const ndr=1.30/(playerRun.getClip().duration||1.0);
+        playerRun.timeScale=THREE.MathUtils.clamp(spd/ndr,0.6,2.2);
       }
       if(typeof playerMixer!=='undefined'&&playerMixer) playerMixer.update(dt);
       /* تصحيح ميل الراس اتشال: كان بيمطط الوش */
@@ -4327,6 +4343,13 @@ function loopBody(ts){
     ix+=btnSteer;
     const m=Math.hypot(ix,iy);
     moving=m>0.12;
+    /* مقدار الإدخال للجري: أنالوج من الجويستيك، وكيبورد = مشي إلا لو Shift مضغوط */
+    (function(){
+      let mm=m; if(mm>1) mm=1;
+      const analog=(typeof stick!=='undefined'&&stick.on&&m>0.01);
+      const shift=(keys['Shift']||keys['shift']);
+      window.__RUNMAG = (m<=0.01) ? 0 : (analog ? mm : (shift?1.0:0.9));
+    })();
     if(inTuk){
       tukTicks++;
       const gasOn=btnGas||keys['ArrowUp']||keys['w']||keys['W']||(-iy>0.4);
@@ -4356,7 +4379,9 @@ function loopBody(ts){
       ix/=m; iy/=m;
       const fx=Math.sin(yaw), fz=Math.cos(yaw);
       const dx=-ix*fz - iy*fx, dz=ix*fx - iy*fz;
-      const sp=2.4*dt;
+      const _rm=(window.__RUNMAG!==undefined?window.__RUNMAG:0);
+      const _rx=THREE.MathUtils.clamp((_rm-0.85)/0.15,0,1);
+      const sp=2.4*(1+0.8*_rx)*dt;
       let nx=player.position.x+dx*sp, nz=player.position.z+dz*sp;
       if(S.inside){ player.position.x=Math.max(-6.4,Math.min(6.4,nx)); player.position.z=Math.max(-4.8,Math.min(5,nz)); }
       else {
@@ -4629,7 +4654,9 @@ function paintHud(){
   document.getElementById('hudEnergyPill').classList.toggle('low',S.energy<25);
   document.getElementById('objText').textContent=S.obj;
 }
-function setObj(t){ S.obj=t; paintHud(); save(); }
+const MISSIONS_ON = /[?&]missions=1/.test(location.search);
+try{ if(!MISSIONS_ON){ const _hide=function(){ const a=document.getElementById('objective'), b=document.getElementById('hudMiss'); if(a)a.style.display='none'; if(b)b.style.display='none'; }; _hide(); document.addEventListener('DOMContentLoaded',_hide); setTimeout(_hide,300); setTimeout(_hide,1500); } }catch(e){}
+function setObj(t){ S.obj=t; if(MISSIONS_ON){ paintHud(); } save(); }
 function toast(html,cls){
   const t=document.getElementById('toast'), s=document.getElementById('toastText');
   s.className=cls||''; s.innerHTML=html; t.classList.add('on');
@@ -4766,6 +4793,7 @@ function openJobs(){
   });
 }
 function openMissions(){
+  if(!MISSIONS_ON) return;
   const rent=rentFor(S.day), td=S.today||{earn:0,spend:0};
   const rows=[
     ['هدف الفصل الأول','لمّ '+ar(rent)+' ج وإيجار النهاردة يتدفع قبل ما تنام'],
