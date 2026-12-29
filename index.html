@@ -1915,6 +1915,20 @@ function poseDriving(){
 function resetPose(){
   try{ Object.keys(bonesRest).forEach(function(k){ if(bones[k]) bones[k].rotation.copy(bonesRest[k]); }); }catch(err){}
 }
+/* إعادة تشغيل كليبات اللاعب: بعد الركوب في التوك توك بنعمل poseDriving() بإيد ثابتة،
+   والميكسر مش بيشتغل وهو راكب — فلازم نعيد تنشيط الكليبات لما ينزل، وإلا الإيدين تفضل مرفوعة */
+function rearmPlayerClips(){
+  try{
+    if(!playerMixer) return;
+    playerMixer.stopAllAction();
+    [playerRun,playerWalk,playerIdle].forEach(function(a){ if(a){ a.reset(); a.play(); } });
+    if(playerIdle) playerIdle.setEffectiveWeight(1);
+    if(playerWalk) playerWalk.setEffectiveWeight(0);
+    if(playerRun) playerRun.setEffectiveWeight(0);
+    playerMixer.update(0);
+    try{ window.__REARM='ok'; }catch(_){}
+  }catch(e){ try{ window.__REARM='err '+String(e); }catch(_){} }
+}
 function seatPlayerInTuk(){
   try{
     tuk.add(player);
@@ -1933,9 +1947,11 @@ function unseatPlayer(){
     player.rotation.set(0,0,0);
     player.scale.setScalar(1);
     player.visible=true;
-    resetPose();
-    playerSitPose(false);
   }catch(err){}
+  /* كل خطوة لوحدها: لو واحدة رمت استثناء الباقي يكمل — الإيدين ما تفضلش مرفوعة */
+  try{ resetPose(); }catch(e){}
+  try{ playerSitPose(false); }catch(e){}
+  try{ rearmPlayerClips(); }catch(e){}
 }
 
 /* ---------- الجزمة (موديل حقيقي متثبت على عضم الرجل) ---------- */
@@ -3370,7 +3386,7 @@ function npcMesh(n){
 
 /* ---------- الحالة العامة ---------- */
 let scene3D, yaw=0, tukSpeed=0, inTuk=false, keys={}, stick={on:false,dx:0,dy:0,id:null}, nearest=null, T=0, last=0, walkPhase=0, walkPhase2=0, moving=false;
-try{ window.__EXIT_TUK=function(){ inTuk=false; tukSpeed=0; try{ if(typeof playerModel!=='undefined'&&playerModel) playerModel.visible=true; }catch(e){} }; }catch(e){}
+try{ window.__EXIT_TUK=function(){ inTuk=false; tukSpeed=0; try{ if(typeof playerModel!=='undefined'&&playerModel) playerModel.visible=true; }catch(e){} try{ resetPose(); rearmPlayerClips(); }catch(e){} }; }catch(e){}
 window.__CAMINFO=function(){ try{ return {p:[+player.position.x.toFixed(2),+player.position.y.toFixed(2),+player.position.z.toFixed(2)], c:[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)], inTuk:inTuk, pmv:!!(playerModel&&playerModel.visible), started:S.started, busy:S.busy, nkids:playerModel?playerModel.children.length:-1, ferr:window.__FERR||null, clip:window.__CLIPNOW||null}; }catch(e){ return {err:String(e)}; } };
 window.__CAP=false;
 window.__KEYS=function(o){ for(const k in o) keys[k]=o[k]; };
@@ -4607,6 +4623,7 @@ function toggleTuk(){
   } else {
     inTuk=false; tukSpeed=0;
     if(typeof unseatPlayer==='function') unseatPlayer();
+    try{ resetPose(); rearmPlayerClips(); }catch(e){}
     setObj('نزلت من التوك توك — امشي بالعصاية وارجع له لما تحب');
     setControlMode(true);
     toast('نزلت','');
