@@ -1570,7 +1570,7 @@ function loadPlayerModel(){
   const NEWM = !_OLD;   /* الموديل الجديد من بليندر هو الافتراضي */
   try{ window.__NEWM=NEWM; }catch(e){}
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/'+(NEWM?'player_new':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=14', function(gl){
+  ld.load('models/people/'+(NEWM?'player_new':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=15', function(gl){
     try{
       const o=gl.scene;
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
@@ -5077,7 +5077,7 @@ function save(){ try{ localStorage.setItem(saveKey,JSON.stringify({name:S.name,s
   x:player.position.x,z:player.position.z})); }catch(e){} }
 function load(){
   try{ const raw=localStorage.getItem(saveKey); if(!raw)return false; const d=JSON.parse(raw);
-    ['name','skin','hair','shirt','day','minutes','money','energy','rep','hunger','fuel','obj','shifts'].forEach(function(k){ if(d[k]!==undefined)S[k]=d[k]; });
+    ['name','skin','hair','shirt','day','minutes','money','energy','rep','hunger','fuel','obj','shifts','inf'].forEach(function(k){ if(d[k]!==undefined)S[k]=d[k]; });
     S.flags=d.flags||{}; if(d.x!==undefined)S.x=d.x; if(d.z!==undefined)S.z=d.z; return true;
   }catch(e){ return false; }
 }
@@ -5129,8 +5129,36 @@ function startGame(){
     setTimeout(function(){ showStory('ch1'); },3100);
   }
 }
+/* فلوس لا نهائية للتجربة: ?inf=0 يقفلها · ?inf=1 يفتحها · الافتراضي مفتوحة.
+   في زرار صغير فوق شمال بيفتح ويقفل في أي وقت، والاختيار بيتحفظ. */
+function applyInfMode(){
+  try{
+    const q=location.search;
+    let pref=null; try{ pref=localStorage.getItem('infPref'); }catch(e){}
+    if(/[?&]inf=0/.test(q)) pref='0';
+    else if(/[?&]inf=1/.test(q)) pref='1';
+    S.inf = (pref===null)? true : (pref==='1');
+    if(S.inf) S.money=Math.max(S.money||0,999999);
+    window.__INF=!!S.inf;
+    const b=document.getElementById('infBtn');
+    if(b){ b.textContent=(S.inf?'فلوس ∞ · شغالة':'فلوس ∞ · مقفولة'); b.style.opacity=S.inf?'1':'0.55'; }
+    try{ if(typeof paintHud==='function') paintHud(); }catch(e){}
+  }catch(e){}
+}
+function mountInfBtn(){
+  try{
+    if(document.getElementById('infBtn')) return;
+    const b=document.createElement('button');
+    b.id='infBtn'; b.type='button';
+    b.style.cssText='position:fixed;top:10px;left:10px;z-index:60;padding:6px 10px;border-radius:12px;border:1px solid #ffd75e66;background:#15161bcc;color:#ffd75e;font:700 11.5px Cairo,sans-serif;backdrop-filter:blur(4px)';
+    b.onclick=function(){ S.inf=!S.inf; try{ localStorage.setItem('infPref',S.inf?'1':'0'); }catch(e){} if(S.inf) S.money=Math.max(S.money||0,999999); try{ if(typeof save==='function') save(); }catch(e){} applyInfMode(); };
+    document.body.appendChild(b);
+    applyInfMode();
+  }catch(e){}
+}
 function boot(){
   const hasSave=load();
+  try{ applyInfMode(); mountInfBtn(); }catch(e){}
   buildCreator(); paintAvatar();
   if(hasSave){
     const sb=document.getElementById('startBtn'); sb.textContent='كمّل اللعب';
