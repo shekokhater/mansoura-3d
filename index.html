@@ -1567,7 +1567,7 @@ let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/'+(location.search.indexOf('preal')>=0?'player':(location.search.indexOf('p2')>=0?'player2':'player_cartoon'))+'.glb?v=8', function(gl){
+  ld.load('models/people/'+(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player'))+'.glb?v=9', function(gl){
     try{
       const o=gl.scene;
       let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
@@ -1703,8 +1703,8 @@ function loadPlayerModel(){
           const pp=m.geometry.attributes.position;
           for(let i=0;i<pp.count;i+=3){ vv.fromBufferAttribute(pp,i); if(m.applyBoneTransform) m.applyBoneTransform(i,vv); vv.applyMatrix4(m.matrixWorld); if(vv.y>mx)mx=vv.y; if(vv.y<mn)mn=vv.y; }
         });
-        const h0=mx-mn; const target=2.72;
-        let k=(h0>0.3)?(target/h0):1; k=Math.max(0.7,Math.min(1.3,k));
+        const h0=mx-mn; const target=parseFloat((location.search.match(/ptarget=([0-9.]+)/)||[])[1]||'2.83');
+        let k=(h0>0.3)?(target/h0):1; k=Math.max(0.7,Math.min(2.0,k));
         o.scale.multiplyScalar(k);
         window.__PSCALE='h0 '+h0.toFixed(3)+' k '+k.toFixed(3);
       }catch(e){ try{ window.__PSCALE='err '+String(e); }catch(_){} }
