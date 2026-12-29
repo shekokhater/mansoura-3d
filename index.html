@@ -1566,9 +1566,10 @@ let pBones={},pBonesRest={};
 let playerLoaded=false;
 function loadPlayerModel(){
   if(playerLoaded) return; playerLoaded=true;
-  const NEWM = location.search.indexOf('pnew')>=0;   /* موديل جديد من بليندر: من غير أي هك قديم */
+  const _OLD = /pcartoon|preal|p2/.test(location.search);
+  const NEWM = !_OLD;   /* الموديل الجديد من بليندر هو الافتراضي */
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/'+(NEWM?'player_new':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=9', function(gl){
+  ld.load('models/people/'+(NEWM?'player_new':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=11', function(gl){
     try{
       const o=gl.scene;
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
@@ -1617,6 +1618,14 @@ function loadPlayerModel(){
       [bodyMesh,headMesh,hairMesh,legL,legR,armL,armR].forEach(function(m){ if(m) m.visible=false; });
       try{ window.__mats=seen.join(' | '); lastEv=seen.join(',').slice(0,90); }catch(err){}
       player.add(o); playerModel=o;
+      /* لو الميش بينزل تحت الأرض أكتر من العظام، ارفعه لفوق */
+      try{
+        o.updateMatrixWorld(true);
+        const b3=new THREE.Box3(); let has=false;
+        o.traverse(function(ms){ if(ms.isMesh&&ms.geometry){ try{ ms.geometry.computeBoundingBox(); const bb2=ms.geometry.boundingBox.clone().applyMatrix4(ms.matrixWorld); if(!has){b3.copy(bb2);has=true;} else b3.union(bb2); }catch(e){} } });
+        if(has&&b3.min.y<-0.05){ o.position.y += (-b3.min.y); window.__GROUNDLIFT=(-b3.min.y).toFixed(3); o.updateMatrixWorld(true); }
+        else window.__GROUNDLIFT='none';
+      }catch(e){ window.__GROUNDLIFT='err'; }
       /* ==== شعر كيرلي + شنطة: أجسام منفصلة متعلقة بالعظام بـattach ==== */
       try{ if(!NEWM) addPlayerExtras(o, sk); }catch(e){ try{ window.__EXTRAERR=String(e); }catch(_){} }
       try{ if(/[?&]bagbone=1/.test(location.search)&&!/[?&]nobag=1/.test(location.search)) setupBagBone(sk); }catch(e){ try{ window.__BAGERR=String(e); }catch(_){} }
@@ -1751,8 +1760,8 @@ function loadPlayerModel(){
         let idle=null,walk=null;
         gl.animations.forEach(function(c){
           const n=(c.name||'').toLowerCase();
-          if(!idle&&n.indexOf('idle')===0) idle=c;
-          if(!walk&&n.indexOf('walk')===0) walk=c;
+          if(!idle&&n.indexOf('idle')===0&&n.indexOf('carry')<0) idle=c;
+          if(!walk&&n.indexOf('walk')===0&&n.indexOf('carry')<0) walk=c;
         });
         gl.animations.forEach(function(c){ if(!playerSitClip&&/^sit/i.test(c.name||'')) playerSitClip=c; });
         /* تخفيف اتساع الخطوة: نقلل مدى دوران الفخذ/الركبة حوالين الوضع المتوسط */
